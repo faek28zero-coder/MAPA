@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import config as C
-from .terrain import axis, elevation_at, slope, valley_x
+from .terrain import elevation_at, slope
 
 
 @dataclass
@@ -31,37 +31,13 @@ class Road:
                                         np.interp(s, cum, pts[:, 1])])
             return self.pts
 
-        out: list[tuple[float, float]] = []
-        for (d0, y0), (d1, y1) in zip(self.ctrl, self.ctrl[1:]):
-            length = float(np.hypot(d1 - d0, y1 - y0))
-            n = max(1, int(np.ceil(length / step)))
-            for k in range(n):
-                t = k / n
-                d = d0 + (d1 - d0) * t
-                y = y0 + (y1 - y0) * t
-                out.append((float(valley_x(y)) + d, float(y)))
-        d, y = self.ctrl[-1]
-        out.append((float(valley_x(y)) + d, float(y)))
-        self.pts = np.asarray(out, dtype=np.float64)
-        return self.pts
+        raise ValueError(f"via {self.name!r} sem geometria (use world=...)")
 
     @property
     def length(self) -> float:
         if self.pts is None:
             return 0.0
         return float(np.sum(np.hypot(*np.diff(self.pts, axis=0).T)))
-
-
-def d_at(road: Road, y: float) -> float:
-    """Offset `d` de uma rua monotônica em y (usado para ligar travessas)."""
-    ys = [c[1] for c in road.ctrl]
-    ds = [c[0] for c in road.ctrl]
-    return float(np.interp(y, ys, ds))
-
-
-def world_at(road: Road, y: float) -> tuple[float, float]:
-    d = d_at(road, y)
-    return float(valley_x(y)) + d, float(y)
 
 
 # --------------------------------------------------------------------------
@@ -76,7 +52,7 @@ def _smooth(z: np.ndarray, window_m: float = 26.0, step: float = 1.5) -> np.ndar
     return np.convolve(zp, k, mode="valid")
 
 
-def _limit_grade(z: np.ndarray, pts: np.ndarray, max_grade: float = 0.13) -> np.ndarray:
+def _limit_grade(z: np.ndarray, pts: np.ndarray, max_grade: float = float(C.MAX_GRADE)) -> np.ndarray:
     seg = np.hypot(*np.diff(pts, axis=0).T)
     z = z.copy()
     for i in range(1, len(z)):

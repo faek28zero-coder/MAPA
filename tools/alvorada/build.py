@@ -13,8 +13,8 @@ from pathlib import Path
 import numpy as np
 
 from . import config as C
-from . import layout, level, preview, render3d, terrain
-from .buildings import MATERIAL_COLORS, Builder
+from . import layout, level, preview, terrain
+from .buildings import Builder
 from .roads import carve, compute_profiles
 
 REPO = Path(__file__).resolve().parents[2]
@@ -23,21 +23,22 @@ REPO = Path(__file__).resolve().parents[2]
 def build(out_root: Path, size: int = 1024, zip_it: bool = True) -> dict:
     rng = np.random.default_rng(C.SEED)
 
-    print("1/7 relevo base...")
-    X, Y = terrain.coords()
-    base = terrain.base_height(X, Y, rng)
+    print("1/7 malha vi\u00e1ria real (tra\u00e7ado do Maps)...")
+    road_list = layout.network()
+    print(f"    {len(road_list)} trechos, "
+          f"{sum(r.length for r in road_list) / 1000:.1f} km de vias")
 
-    print("2/7 malha vi\u00e1ria...")
-    road_list = layout.network(base)
+    print("2/7 relevo base (encosta calibrada)...")
+    X, Y = terrain.coords()
+    base = terrain.base_height(X, Y, rng, layout.axis(), layout.pin())
     compute_profiles(road_list, base)
 
     print("3/7 corte do terreno (ruas, cal\u00e7adas, encostas)...")
     heights, materials = carve(base, road_list)
 
     print("4/7 casas e \u00e1rvores...")
-    florestal = next(r for r in road_list if r.name == "Rua Florestal")
     builder = Builder(heights, rng)
-    builder.run(road_list, layout.casa_608(florestal))
+    builder.run(road_list, layout.casa_608(road_list))
 
     print("5/7 arquivos do level...")
     lvl = out_root / "levels" / C.LEVEL_NAME
@@ -54,10 +55,8 @@ def build(out_root: Path, size: int = 1024, zip_it: bool = True) -> dict:
     level.write_art(lvl, builder.mesh.to_dae("alvorada"), tex)
 
     # ponto de spawn: na Rua Florestal, em frente \u00e0 casa n\u00ba 608
-    i = max(2, len(florestal.pts) - 9)
-    sx, sy = florestal.pts[i]
-    sz = float(florestal.z[i]) + 1.6
-    level.write_mission_group(lvl, spawn=(float(sx), float(sy), sz),
+    sx, sy, sz, _, _, yaw = layout.spawn(road_list)
+    level.write_mission_group(lvl, spawn=(float(sx), float(sy), sz), yaw=yaw,
                               houses_shape=shapes)
     level.write_info(lvl, [
         {"name": "Casa n\u00ba 608 \u2014 Rua Florestal",
@@ -68,22 +67,18 @@ def build(out_root: Path, size: int = 1024, zip_it: bool = True) -> dict:
     docs = REPO / "docs"
     docs.mkdir(exist_ok=True)
 
-    # vista aérea (topo) com nomes de rua
-    top = preview.render(heights, materials, builder.houses, builder.trees, size=size)
-    top = preview.compose(top, road_list, builder.casa, (float(sx), float(sy)))
+    # planta do bairro: hipsometria + sombreamento + nomes de rua
+    raw = preview.render(heights, materials, builder.houses, builder.trees, size=size)
+    top = preview.compose(raw.copy(), road_list, builder.casa, (float(sx), float(sy)))
     top.save(docs / "mapa_alvorada.png", optimize=True)
 
-    # perspectiva 3D para a tela de seleção do level
-    hero = render3d.render(
-        heights, materials, (-360.0, -820.0, 235.0), (70.0, 120.0, 35.0),
-        width=1280, height=720, fov=60.0,
-        houses=builder.houses, trees=builder.trees,
-        house_colors=MATERIAL_COLORS)
-    hero = render3d.compose(
-        hero, "ALVORADA \u2014 SABAR\u00c1 / MG",
-        "Avenida Cardoso no fundo do vale \u00b7 Rua Florestal \u00b7 casa n\u00ba 608")
+    # imagem do level (16:9): recorte da planta centrado no bairro
+    plain = preview.compose(raw.copy(), road_list, builder.casa,
+                            (float(sx), float(sy)), header=False)
+    hero = preview.level_preview(plain, (float(sx), float(sy)))
     hero.save(lvl / "preview.png", optimize=True)
-    hero.save(docs / "mapa_3d.png", optimize=True)
+    hero.save(docs / "mapa_preview.png", optimize=True)
+
     preview.write_svg(docs / "ruas_alvorada.svg", road_list, builder.houses,
                       builder.casa, (float(sx), float(sy)))
 
@@ -109,6 +104,8 @@ def build(out_root: Path, size: int = 1024, zip_it: bool = True) -> dict:
         "triangulos_objetos": sum(len(v) for v in builder.mesh.tris.values()),
         "altura_min": float(heights.min()),
         "altura_max": float(heights.max()),
+        "altitude_avenida_m": terrain.AVE_ALTITUDE,
+        "altitude_topo_m": round(terrain.AVE_ALTITUDE + float(heights.max()), 1),
     }
     print(json.dumps(stats, indent=2, ensure_ascii=False))
     return stats
@@ -120,7 +117,9 @@ def _geojson(roads, builder) -> dict:
         feats.append({
             "type": "Feature",
             "properties": {"nome": r.name, "tipo": r.kind,
-                           "largura_m": round(r.half_width * 2, 1)},
+                           "largura_m": round(r.half_width * 2, 1),
+                           "altitude_m": round(terrain.AVE_ALTITUDE + float(np.mean(r.z)), 1)
+                           if r.z is not None else None},
             "geometry": {"type": "LineString",
                          "coordinates": [[round(float(x), 2), round(float(y), 2)]
                                          for x, y in r.pts]},
@@ -136,7 +135,9 @@ def _geojson(roads, builder) -> dict:
     return {"type": "FeatureCollection",
             "name": "alvorada_sabara",
             "properties": {"escala": "metros, origem no centro do mapa",
-                           "aviso": "tra\u00e7ado aproximado/param\u00e9trico"},
+                           "fonte": "tra\u00e7ado vetorizado de captura do Google Maps",
+                           "altitude_avenida_m": terrain.AVE_ALTITUDE,
+                           "aviso": "geometria aproximada (\u00b110 %); cotas modeladas"},
             "features": feats}
 
 

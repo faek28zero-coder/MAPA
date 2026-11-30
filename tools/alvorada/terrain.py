@@ -1,10 +1,31 @@
-"""Relevo do bairro: vale encaixado da Avenida Cardoso cercado de morros."""
+"""Relevo do bairro: encosta calibrada pela topografia real de Alvorada.
+
+Referências usadas para as cotas (ver README, seção "Relevo"):
+
+* **Avenida Cardoso de Menezes** — via mais baixa do bairro, adotada como
+  datum 0 m (o ``z`` do level é relativo a ela).
+* **Rua Florestal, nº 584 e 620** — a URL do Google Street View carrega a
+  altitude da câmera (``811a`` e ``808a``): a rua está a ~810 m de altitude.
+* **Mapa de relevo do Maps** — curvas de 800 m no morro florestado a leste
+  do bairro, que é o ponto alto da área mapeada.
+
+O campo de altura é construído a partir do eixo do vale (a própria Avenida
+Cardoso traçada do mapa): a cota cresce com a distância até esse eixo, mais
+rápido do lado do morro (norte/leste, onde está a Florestal) que do lado
+oposto. A constante de escala é fixada para que a casa nº 608 fique ~40 m
+acima da avenida, coerente com os 810 m das imagens de rua.
+"""
 from __future__ import annotations
 
 import numpy as np
 
 from . import config as C
 from .noise import fbm, ridged
+
+# altitude absoluta adotada para a Avenida Cardoso (datum local 0 m).
+# A Rua Florestal, nº 584/620, está a 808-811 m (altitude de câmera do
+# Street View); com esta base ela cai em ~810 m, como nas imagens.
+AVE_ALTITUDE = 770.0
 
 
 def axis() -> np.ndarray:
@@ -17,70 +38,91 @@ def coords() -> tuple[np.ndarray, np.ndarray]:
     return np.meshgrid(a, a)
 
 
-def valley_x(y: np.ndarray | float) -> np.ndarray:
-    """Eixo do vale (Avenida Cardoso)."""
-    y = np.asarray(y, dtype=np.float32)
-    return (74.0 * np.sin(y / 380.0) +
-            92.0 * np.sin(y / 1400.0 + 1.1) + 16.0)
-
-
-def _seg_dist(X, Y, p0, p1):
-    ax, ay = p0
-    bx, by = p1
-    dx, dy = bx - ax, by - ay
-    ll = dx * dx + dy * dy
-    t = np.clip(((X - ax) * dx + (Y - ay) * dy) / ll, 0.0, 1.0)
-    return np.hypot(X - (ax + t * dx), Y - (ay + t * dy))
-
-
 def smoothstep(e0: float, e1: float, x):
     t = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
     return t * t * (3.0 - 2.0 * t)
 
 
-# (x, y, amplitude, sigma_x, sigma_y): morros que fecham o bairro
+# --------------------------------------------------------------------------
+# campo de distância até o eixo do vale
+# --------------------------------------------------------------------------
+def valley_field(poly: np.ndarray, pin: tuple[float, float],
+                 chunk: int = 256) -> tuple[np.ndarray, np.ndarray]:
+    """Devolve (distância ao eixo, distância assinada).
+
+    Positivo = lado do morro (o lado em que fica a Rua Florestal / casa 608).
+    """
+    a = axis()
+    n = C.RES
+    D = np.empty((n, n), dtype=np.float32)
+    SD = np.empty((n, n), dtype=np.float32)
+
+    seg = np.diff(poly, axis=0)
+    seglen = np.hypot(seg[:, 0], seg[:, 1])
+    keep = seglen > 1e-6
+    seg, seglen = seg[keep], seglen[keep]
+    p0 = poly[:-1][keep]
+
+    for i0 in range(0, n, chunk):
+        i1 = min(n, i0 + chunk)
+        X = a[None, :]
+        Y = a[i0:i1, None]
+        best = np.full((i1 - i0, n), np.inf, dtype=np.float32)
+        sign = np.zeros((i1 - i0, n), dtype=np.float32)
+        for (ax, ay), (dx, dy), L in zip(p0, seg, seglen):
+            t = np.clip(((X - ax) * dx + (Y - ay) * dy) / (L * L), 0.0, 1.0)
+            px = ax + t * dx
+            py = ay + t * dy
+            d = np.hypot(X - px, Y - py)
+            cr = dx * (Y - py) - dy * (X - px)
+            m = d < best
+            best = np.where(m, d, best)
+            sign = np.where(m, np.sign(cr), sign)
+        D[i0:i1] = best
+        SD[i0:i1] = sign * best
+
+    # orienta o sinal para o lado do morro
+    ix = int(np.clip((pin[0] + C.WORLD / 2) / C.SQ, 0, n - 1))
+    iy = int(np.clip((pin[1] + C.WORLD / 2) / C.SQ, 0, n - 1))
+    if SD[iy, ix] < 0:
+        SD = -SD
+    return D, SD
+
+
+# perfil da encosta em metros acima da avenida, por distância ao eixo do vale
+PROFILE_D = np.array([0, 25, 50, 80, 120, 165, 215, 285, 380, 500, 650, 900, 1200], dtype=np.float32)
+PROFILE_H = np.array([0, 5, 10, 16, 24, 32, 40, 49, 57, 63, 67, 70, 71], dtype=np.float32)
+DOWN = 0.60     # lado oposto ao morro sobe mais suave
+
+# morros que dão caráter local: (x, y, amplitude m, sigma_x, sigma_y)
 HILLS = [
-    (700.0, -560.0, 26.0, 240.0, 220.0),
-    (780.0, 420.0, 22.0, 250.0, 260.0),
-    (330.0, 900.0, 18.0, 240.0, 200.0),
-    (-620.0, -480.0, 28.0, 230.0, 240.0),
-    (-680.0, 430.0, 24.0, 250.0, 250.0),
-    (-300.0, -900.0, 16.0, 220.0, 190.0),
-]
-
-# (p0, p1, profundidade, largura): grotas que cortam as encostas
-RAVINES = [
-    ((700.0, -560.0), (150.0, -650.0), 14.0, 150.0),
-    ((780.0, 420.0), (70.0, 330.0), 12.0, 160.0),
-    ((-620.0, -480.0), (30.0, -390.0), 13.0, 150.0),
-    ((-680.0, 430.0), (20.0, 540.0), 11.0, 160.0),
-    ((330.0, 900.0), (90.0, 780.0), 9.0, 140.0),
+    (620.0, 620.0, 10.0, 300.0, 240.0),     # morro florestado a NE
+    (700.0, 60.0, 6.0, 260.0, 300.0),       # espigão a leste
+    (-740.0, 520.0, 5.0, 280.0, 240.0),     # ombreira a noroeste
+    (420.0, -560.0, 7.0, 320.0, 260.0),     # serra ao sul
 ]
 
 
-def base_height(X: np.ndarray, Y: np.ndarray, rng: np.random.Generator) -> np.ndarray:
-    d = np.abs(X - valley_x(Y))
+def base_height(X: np.ndarray, Y: np.ndarray, rng: np.random.Generator,
+                poly: np.ndarray, pin: tuple[float, float]) -> np.ndarray:
+    D, SD = valley_field(poly, pin)
 
-    # encosta íngreme saindo da várzea + ombreiras que seguem subindo
-    s1 = smoothstep(0.0, 520.0, d)
-    s2 = smoothstep(520.0, 1050.0, d)
-    h = 104.0 * s1 ** 1.08 + 34.0 * s2 ** 1.3
+    g = np.interp(D, PROFILE_D, PROFILE_H)
+    h = g.copy()
 
     for cx, cy, amp, sx, sy in HILLS:
-        h += amp * np.exp(-(((X - cx) / sx) ** 2 + ((Y - cy) / sy) ** 2))
+        h = h + amp * np.exp(-(((X - cx) / sx) ** 2 + ((Y - cy) / sy) ** 2))
 
-    for p0, p1, depth, wid in RAVINES:
-        h -= depth * (1.0 - smoothstep(30.0, wid, _seg_dist(X, Y, p0, p1))) \
-            * smoothstep(50.0, 220.0, d)
+    # espigões e grotas: a encosta ganha relevo de detalhe longe do vale
+    t = np.clip(D / 600.0, 0.0, 1.0)
+    spur = fbm(C.RES, rng, octaves=3, base_cell=240) - 0.5
+    h = h * (1.0 + 0.22 * spur * t)
+    h = h + (fbm(C.RES, rng, octaves=3, base_cell=300) - 0.5) * (2.0 + 4.0 * t)
+    h = h + (ridged(C.RES, rng, octaves=3, base_cell=520) - 0.55) * (2.5 + 7.0 * t)
 
-    # detalhe do terreno (suave nas ruas, mais forte nas encostas)
-    t = np.clip(d / 700.0, 0.0, 1.0)
-    h += (fbm(C.RES, rng, octaves=3, base_cell=340) - 0.5) * (4.0 + 6.0 * t)
-    h += (ridged(C.RES, rng, octaves=3, base_cell=480) - 0.55) * (4.0 + 8.0 * t)
-
-    # várzea aplainada junto ao córrego
-    floor = 1.0 - smoothstep(0.0, 70.0, d)
-    h = h * (1.0 - 0.85 * floor) + 0.85 * floor * 2.0
+    # fundo de vale aplainado junto à avenida
+    floor = 1.0 - smoothstep(0.0, 55.0, D)
+    h = h * (1.0 - 0.9 * floor) + 0.9 * floor * 0.8
 
     return np.clip(h, 0.0, C.MAX_HEIGHT - 20.0)
 

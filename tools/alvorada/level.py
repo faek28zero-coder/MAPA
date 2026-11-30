@@ -1,6 +1,8 @@
 """Escrita do level do BeamNG: terrain.ter, info.json, MissionGroup e materiais."""
 from __future__ import annotations
 
+import math
+
 import json
 import struct
 from pathlib import Path
@@ -146,7 +148,7 @@ def _write_jsonl(path: Path, items: list[dict]) -> None:
 
 
 def write_mission_group(root: Path, spawn: tuple[float, float, float],
-                        houses_shape: str | None) -> None:
+                        houses_shape: str | None, yaw: float = 0.0) -> None:
     main = root / "main"
     _write_jsonl(main / "items.level.json",
                  [{"class": "SimGroup", "name": "MissionGroup"}])
@@ -236,7 +238,10 @@ def write_mission_group(root: Path, spawn: tuple[float, float, float],
         "outdoorWeight": 1.0,
         "autoplaceOnSpawn": False,
         "isAIControlled": False,
-        "rotationMatrix": [1, 0, 0, 0, 1, 0, 0, 0, 1],
+        # local +Y = frente do objeto; girado em torno de Z pelo rumo da via
+        "rotationMatrix": [math.sin(yaw), -math.cos(yaw), 0.0,
+                           math.cos(yaw), math.sin(yaw), 0.0,
+                           0.0, 0.0, 1.0],
     }])
 
 

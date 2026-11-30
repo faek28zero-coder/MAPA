@@ -7,15 +7,17 @@ RES = 2048              # amostras por eixo -> squareSize = 1.0 m
 SQ = WORLD / RES        # 1.0 m
 MAX_HEIGHT = 190.0      # altura usada para normalizar o .ter (metros)
 SEED = 20261130
+MAX_GRADE = 0.20        # rampa máxima admitida nas vias (20 %)
 
 # --- Identidade do mod -----------------------------------------------------
 LEVEL_NAME = "alvorada_sabara"
-TITLE = "Alvorada (Sabar\u00e1 / MG) \u2014 Avenida Cardoso"
+TITLE = "Alvorada (Sabar\u00e1 / MG) \u2014 tra\u00e7ado real"
 AUTHORS = "Arena.ai Agent Mode"
 DESCRIPTION = (
-    "Reconstru\u00e7\u00e3o jog\u00e1vel do bairro Alvorada, em Sabar\u00e1 (MG), com a "
-    "Avenida Cardoso como fundo de vale e as ruas subindo os morros. "
-    "Inclui a Rua Florestal e a casa n\u00b0 608 (ponto de spawn)."
+    "Bairro Alvorada, em Sabar\u00e1 (MG), com a malha vi\u00e1ria vetorizada de uma "
+    "captura do Google Maps: 52 km de ruas reais, a Avenida Cardoso de Menezes "
+    "no fundo do vale e a Rua Florestal subindo o morro at\u00e9 a casa n\u00b0 608, "
+    "que \u00e9 o ponto de spawn. Cotas calibradas pelas imagens de rua."
 )
 
 # --- Cores dos materiais de terreno (RGB) ----------------------------------

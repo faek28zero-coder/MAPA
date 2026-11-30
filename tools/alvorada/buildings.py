@@ -95,7 +95,8 @@ class Builder:
 
     # ------------------------------------------------------------------ casa
     def house(self, cx: float, cy: float, ang: float, w: float, d: float,
-              floors: int, wall_mat: str, flat_roof: bool) -> None:
+              floors: int, wall_mat: str, flat_roof: bool,
+              detail: bool = True) -> None:
         u = (math.cos(ang), math.sin(ang))
         v = (-math.sin(ang), math.cos(ang))
         hw, hd = w / 2.0, d / 2.0
@@ -121,11 +122,12 @@ class Builder:
         wall(br, bl, (-v[0], -v[1], 0.0))
         wall(bl, fl, (-u[0], -u[1], 0.0))
 
-        # esquadrias na fachada
-        self._opening((cx, cy), u, v, hw, hd, 0.0, 0.95, 2.10, zmin, "casa_esquadria")
-        for su in (-0.32, 0.32):
-            self._opening((cx, cy), u, v, hw, hd, su * w, 0.85, 0.95,
-                          zmin + 1.30, "casa_esquadria")
+        # esquadrias na fachada (só perto do ponto de spawn — LOD)
+        if detail:
+            self._opening((cx, cy), u, v, hw, hd, 0.0, 0.95, 2.10, zmin, "casa_esquadria")
+            for su in (-0.32, 0.32):
+                self._opening((cx, cy), u, v, hw, hd, su * w, 0.85, 0.95,
+                              zmin + 1.30, "casa_esquadria")
 
         if flat_roof:
             mat = "casa_laje"
@@ -195,17 +197,24 @@ class Builder:
         self.trees.append((x, y))
 
     # ------------------------------------------------------------------ rede
-    def run(self, roads: list[Road], casa: tuple[float, float, float]) -> None:
+    def run(self, roads: list[Road], casa: tuple[float, float, float],
+            total_cap: int = 5600, trees: int = 2600) -> None:
         idx = RoadIndex(roads)
-        placed: list[tuple[float, float]] = []
+        cell = 10.0
+        placed: dict[tuple[int, int], list[tuple[float, float]]] = {}
 
-        def ok(x: float, y: float, road_gap: float, house_gap: float = 9.0) -> bool:
-            if idx.clearance(x, y) < road_gap:
-                return False
-            for px, py in placed:
-                if (px - x) ** 2 + (py - y) ** 2 < house_gap ** 2:
-                    return False
+        def far_from_house(x: float, y: float, gap: float = 8.5) -> bool:
+            cx, cy = int(x // cell), int(y // cell)
+            g2 = gap * gap
+            for i in range(cx - 1, cx + 2):
+                for j in range(cy - 1, cy + 2):
+                    for px, py in placed.get((i, j), ()):
+                        if (px - x) ** 2 + (py - y) ** 2 < g2:
+                            return False
             return True
+
+        def add(x: float, y: float) -> None:
+            placed.setdefault((int(x // cell), int(y // cell)), []).append((x, y))
 
         # Casa nº 608: marco do mapa, no alto da Rua Florestal.
         cx, cy, ang = casa
@@ -213,51 +222,61 @@ class Builder:
         v = (-math.sin(ang), math.cos(ang))
         hx = cx + u[0] * 1.0 + v[0] * 1.0
         hy = cy + u[1] * 1.0 + v[1] * 1.0
-        self.house(hx, hy, ang, 10.0, 8.0, 2, "casa_parede_creme", False)
-        placed.append((hx, hy))
+        self.house(hx, hy, ang, 9.0, 8.0, 2, "casa_parede_creme", False)
+        add(hx, hy)
         self.casa = (hx, hy, ang)
 
-        per_road = 34
-        total_cap = 1500
         for road in roads:
-            if road.kind == "praca":
+            if len(self.houses) >= total_cap:
+                break
+            if road.kind in ("rodovia", "praca"):
                 continue
-            put = 0
             seg = np.hypot(*np.diff(road.pts, axis=0).T)
             s_total = float(seg.sum())
-            s = 9.0
-            while s < s_total - 9.0:
-                s += float(self.rng.uniform(12.0, 19.0))
+            s = 8.0
+            put = 0
+            per_road = min(60, max(4, int(s_total / 12.0)))
+            while s < s_total - 8.0 and put < per_road:
+                s += float(self.rng.uniform(10.0, 15.0))
                 p, tan = _point_at(road, s)
                 n = (-tan[1], tan[0])
                 for side in (-1.0, 1.0):
-                    off = road.half_width + float(self.rng.uniform(3.6, 5.6))
+                    off = road.half_width + float(self.rng.uniform(3.2, 5.0))
                     px = p[0] + n[0] * off * side
                     py = p[1] + n[1] * off * side
-                    if not ok(px, py, 1.0):
+                    if idx.clearance(px, py) < 0.6:
                         continue
-                    if (px - hx) ** 2 + (py - hy) ** 2 < 14 ** 2:
+                    if not far_from_house(px, py):
+                        continue
+                    if (px - hx) ** 2 + (py - hy) ** 2 < 13 ** 2:
+                        continue
+                    ix = int(np.clip((px + C.WORLD / 2) / C.SQ, 0, C.RES - 1))
+                    iy = int(np.clip((py + C.WORLD / 2) / C.SQ, 0, C.RES - 1))
+                    if self.slope[iy, ix] > 1.9:
                         continue
                     wall_mat = WALL_MATS[int(self.rng.integers(0, len(WALL_MATS)))][0]
-                    w = float(self.rng.uniform(6.5, 11.0))
+                    w = float(self.rng.uniform(6.0, 10.5))
                     dd = float(self.rng.uniform(6.0, 9.0))
                     floors = 1 if self.rng.random() < 0.45 else 2
-                    flat = self.rng.random() < 0.45
+                    flat = self.rng.random() < 0.5
                     rot = math.atan2(tan[1], tan[0]) + (0.0 if side > 0 else math.pi)
-                    self.house(px, py, rot, w, dd, floors, wall_mat, flat)
-                    placed.append((px, py))
+                    near = (px - hx) ** 2 + (py - hy) ** 2 < 520 ** 2
+                    self.house(px, py, rot, w, dd, floors, wall_mat, flat, detail=near)
+                    add(px, py)
                     put += 1
-                    if put >= per_road or len(self.houses) >= total_cap:
+                    if len(self.houses) >= total_cap:
                         break
-                if put >= per_road or len(self.houses) >= total_cap:
+                if len(self.houses) >= total_cap:
                     break
 
         tries = 0
-        while len(self.trees) < 1200 and tries < 90000:
+        while len(self.trees) < trees and tries < 260000:
             tries += 1
-            x = float(self.rng.uniform(-C.WORLD / 2 + 24, C.WORLD / 2 - 24))
-            y = float(self.rng.uniform(-C.WORLD / 2 + 24, C.WORLD / 2 - 24))
-            if not ok(x, y, 5.0, 9.0):
+            x = float(self.rng.uniform(-C.WORLD / 2 + 18, C.WORLD / 2 - 18))
+            y = float(self.rng.uniform(-C.WORLD / 2 + 18, C.WORLD / 2 - 18))
+            if idx.clearance(x, y) < 3.5:
+                continue
+            if not far_from_house(x, y, 7.0):
                 continue
             ix = int(np.clip((x + C.WORLD / 2) / C.SQ, 0, C.RES - 1))
             iy = int(np.clip((y + C.WORLD / 2) / C.SQ, 0, C.RES - 1))
@@ -267,6 +286,7 @@ class Builder:
 
 
 def _point_at(road: Road, s: float):
+    """Ponto e tangente a `s` metros do in\u00edcio da via."""
     seg = np.hypot(*np.diff(road.pts, axis=0).T)
     cum = np.concatenate([[0.0], np.cumsum(seg)])
     i = int(np.clip(np.searchsorted(cum, s) - 1, 0, len(road.pts) - 2))

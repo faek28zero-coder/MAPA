@@ -32,16 +32,31 @@ def hillshade(heights: np.ndarray, az: float = 315.0, alt: float = 33.0) -> np.n
 def render(heights: np.ndarray, materials: np.ndarray,
            houses: list[dict], trees: list[tuple[float, float]],
            size: int = 1024) -> Image.Image:
-    hs = hillshade(heights)
-    cols = np.array([m[1] for m in C.MATERIALS], dtype=np.float32) / 255.0
-    rgb = cols[materials]
-    shade = (0.30 + 1.15 * hs)[..., None]
-    rgb = np.clip(rgb * shade, 0, 1)
-    # tint hipsométrico: várzea mais escura, espigões mais claros
-    hz = (heights / max(heights.max(), 1.0))[..., None]
-    tint = np.concatenate([0.88 + 0.55 * hz, 0.94 + 0.22 * hz, 0.90 - 0.12 * hz], axis=2)
-    rgb = np.clip(rgb * tint, 0, 1)
+    hs = hillshade(heights, az=318.0, alt=27.0)
 
+    # rampa hipsom\u00e9trica: baixada verde-escura -> encosta oliva -> topo bege
+    lo = float(np.percentile(heights, 2.0))
+    hi = float(np.percentile(heights, 99.5))
+    hz = np.clip((heights - lo) / max(hi - lo, 1e-3), 0.0, 1.0)[..., None]
+    c_low = np.array([0.27, 0.36, 0.21], dtype=np.float32)
+    c_mid = np.array([0.42, 0.46, 0.25], dtype=np.float32)
+    c_high = np.array([0.66, 0.60, 0.42], dtype=np.float32)
+    rgb = np.where(hz < 0.5, c_low + (c_mid - c_low) * (hz * 2.0),
+                   c_mid + (c_high - c_mid) * ((hz - 0.5) * 2.0))
+
+    # materiais de superf\u00edcie por cima
+    over = {
+        C.MAT_ASFALTO: (0.15, 0.16, 0.18),
+        C.MAT_CALCADA: (0.56, 0.54, 0.50),
+        C.MAT_TERRA: (0.42, 0.31, 0.21),
+        C.MAT_ROCHA: (0.47, 0.45, 0.43),
+    }
+    for idx, col in over.items():
+        m = materials == idx
+        rgb[m] = col
+
+    shade = (0.45 + 0.95 * hs)[..., None]
+    rgb = np.clip(rgb * shade, 0, 1)
     img = Image.fromarray((rgb[::-1] * 255).astype(np.uint8))
     img = img.resize((size, size), Image.LANCZOS)
 
@@ -59,7 +74,7 @@ def render(heights: np.ndarray, materials: np.ndarray,
                     fill=(214, 200, 184), outline=(120, 108, 96))
     for x, y in trees:
         px, py = to_px(x, y)
-        d.ellipse([px - 1.1, py - 1.1, px + 1.1, py + 1.1], fill=(46, 74, 38))
+        d.ellipse([px - 1.3, py - 1.3, px + 1.3, py + 1.3], fill=(28, 48, 22))
     return img
 
 
@@ -75,7 +90,7 @@ def _label(draw: ImageDraw.ImageDraw, xy: tuple[float, float], text: str,
 
 def compose(img: Image.Image, roads: list[Road],
             casa: tuple[float, float, float],
-            spawn: tuple[float, float]) -> Image.Image:
+            spawn: tuple[float, float], header: bool = True) -> Image.Image:
     size = img.size[0]
     s = size / C.WORLD
     d = ImageDraw.Draw(img)
@@ -83,30 +98,33 @@ def compose(img: Image.Image, roads: list[Road],
     def to_px(x: float, y: float) -> tuple[float, float]:
         return (x + C.WORLD / 2) * s, (C.WORLD / 2 - y) * s
 
-    # nomes das ruas principais
+    # nomes das ruas (só as vias que têm nome real no mapa)
     label_pos: list[tuple[float, float]] = []
-    for road in roads:
-        if road.kind == "praca":
-            continue
-        want = road.kind == "avenida" or road.name in (
-            "Rua Florestal", "Rua do C\u00f3rrego", "Rua da V\u00e1rzea",
-            "Campo do Alvorada")
-        if not want:
+    used: set[str] = set()
+    cand = [r for r in roads if not r.name.startswith("Rua s/n")]
+    cand.sort(key=lambda r: (r.kind not in ("avenida", "rodovia"), -r.length))
+    for road in cand:
+        if road.name in used:
             continue
         pts = road.pts
-        step = max(1, len(pts) // 3)
-        for k in range(step, len(pts) - step, step):
+        placed = False
+        step = max(1, len(pts) // 5)
+        for k in range(step, len(pts) - step + 1, step):
             px, py = to_px(*pts[k])
-            if not (40 < px < size - 40 and 40 < py < size - 40):
+            if not (40 < px < size - 40 and 130 < py < size - 46):
                 continue
-            if any((px - lx) ** 2 + (py - ly) ** 2 < 135 ** 2 for lx, ly in label_pos):
+            if any((px - lx) ** 2 + (py - ly) ** 2 < 92 ** 2 for lx, ly in label_pos):
                 continue
             label_pos.append((px, py))
-            big = road.kind == "avenida"
+            big = road.kind in ("avenida", "rodovia")
             _label(d, (px, py), road.name.upper() if big else road.name,
-                   font(22 if big else 15),
-                   fill=(255, 240, 180) if big else (255, 255, 255))
+                   font(19 if big else 13),
+                   fill=(255, 236, 170) if big else (255, 255, 255))
+            used.add(road.name)
+            placed = True
             break
+        if placed:
+            continue
 
     px, py = to_px(casa[0], casa[1])
     d.ellipse([px - 7, py - 7, px + 7, py + 7], outline=(255, 90, 60), width=3)
@@ -116,11 +134,13 @@ def compose(img: Image.Image, roads: list[Road],
     d.polygon([(px, py - 12), (px - 9, py + 6), (px + 9, py + 6)], fill=(80, 220, 140))
 
     # cabeçalho
+    if not header:
+        return img
     d.rectangle([0, 0, size, 96], fill=(16, 20, 26))
     d.text((28, 22), "ALVORADA \u2014 SABAR\u00c1 / MG", font=font(38),
            fill=(255, 255, 255))
-    d.text((30, 66), "Avenida Cardoso no fundo do vale \u00b7 Rua Florestal \u00b7 casa n\u00ba 608",
-           font=font(17, False), fill=(170, 190, 205))
+    d.text((30, 66), "tra\u00e7ado real do bairro \u00b7 Av. Cardoso \u00b7 Rua Florestal "
+           "\u00b7 casa n\u00ba 608", font=font(17, False), fill=(170, 190, 205))
 
     # rosa dos ventos + escala
     bx, by = size - 74, 168
@@ -138,6 +158,31 @@ def compose(img: Image.Image, roads: list[Road],
     d.text((x0, y0 - 26), "PR\u00c9VIA \u2014 placa do bairro 2,05 km \u00d7 2,05 km",
            font=font(14, False), fill=(235, 235, 235))
     return img
+
+
+def level_preview(img: Image.Image, spawn: tuple[float, float],
+                  out=(1280, 720)) -> Image.Image:
+    """Recorta a planta em 16:9, centrada no bairro, e assina a imagem."""
+    w, h = out
+    size = img.size[0]
+    s = size / C.WORLD
+    cx = (spawn[0] - 140.0 + C.WORLD / 2) * s
+    cy = (C.WORLD / 2 - spawn[1] + 150.0) * s
+    cw = size
+    ch = int(cw * h / w)
+    y0 = int(min(max(cy - ch / 2, 0), size - ch))
+    crop = img.crop((0, y0, size, y0 + ch)).resize((w, h), Image.LANCZOS)
+
+    d = ImageDraw.Draw(crop)
+    band = 96
+    d.rectangle([0, h - band, w, h], fill=(12, 15, 20))
+    d.text((36, h - band + 16), "ALVORADA \u2014 SABAR\u00c1 / MG", font=font(40),
+           fill=(255, 255, 255))
+    d.text((38, h - band + 60),
+           "tra\u00e7ado real do bairro \u00b7 Av. Cardoso no vale \u00b7 "
+           "Rua Florestal sobe o morro at\u00e9 a casa n\u00ba 608",
+           font=font(19, False), fill=(168, 188, 204))
+    return crop
 
 
 def write_svg(path: Path, roads: list[Road], houses: list[dict],
