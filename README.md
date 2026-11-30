@@ -1,8 +1,9 @@
 # Alvorada — Sabará / MG (mapa para BeamNG.drive)
 
 Mod de mapa jogável do **bairro Alvorada, em Sabará (MG)**, com a **malha viária
-real do bairro** vetorizada de uma captura do Google Maps: **52 km de ruas**
-traçadas rua por rua, a **Avenida Cardoso de Menezes** correndo no fundo do vale
+real do bairro** vetorizada de uma captura do Google Maps: **52 km de ruas
+traçadas rua por rua** (34,6 km delas dentro do mapa), a **Avenida Cardoso de
+Menezes** correndo no fundo do vale
 e a **Rua Florestal** subindo o morro até a **casa nº 608**, que é o ponto de
 spawn.
 

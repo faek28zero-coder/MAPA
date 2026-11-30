@@ -15,7 +15,7 @@ TITLE = "Alvorada (Sabar\u00e1 / MG) \u2014 tra\u00e7ado real"
 AUTHORS = "Arena.ai Agent Mode"
 DESCRIPTION = (
     "Bairro Alvorada, em Sabar\u00e1 (MG), com a malha vi\u00e1ria vetorizada de uma "
-    "captura do Google Maps: 52 km de ruas reais, a Avenida Cardoso de Menezes "
+    "captura do Google Maps: 35 km de ruas reais no mapa, a Avenida Cardoso de Menezes "
     "no fundo do vale e a Rua Florestal subindo o morro at\u00e9 a casa n\u00b0 608, "
     "que \u00e9 o ponto de spawn. Cotas calibradas pelas imagens de rua."
 )
