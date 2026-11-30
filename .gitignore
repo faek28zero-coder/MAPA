@@ -1,0 +1,5 @@
+# ambiente e artefatos de build
+.venv/
+build/
+__pycache__/
+*.pyc
