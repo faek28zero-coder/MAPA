@@ -21,6 +21,9 @@ WALL_MATS = [
     ("casa_parede_cinza", (196, 194, 190)),
 ]
 OTHER_MATS = {
+    "guia": (198, 196, 190),
+    "muro": (204, 197, 182),
+    "poste": (146, 144, 140),
     "casa_telha": (176, 92, 66),
     "casa_laje": (188, 186, 180),
     "casa_esquadria": (96, 72, 56),
@@ -196,6 +199,96 @@ class Builder:
             _tri_out(self.mesh, "arvore_copa", a, b, apex, mid)
         self.trees.append((x, y))
 
+
+    # ------------------------------------------------------- mobiliário urbano
+    def street_furniture(self, roads: list[Road], centre: tuple[float, float],
+                         radius: float = 650.0, step: float = 4.0) -> None:
+        """Guia + calçada, muro de lote e postes nas ruas perto do spawn."""
+        cx0, cy0 = centre
+        for road in roads:
+            if road.kind in ("rodovia", "praca"):
+                continue
+            seg = np.hypot(*np.diff(road.pts, axis=0).T)
+            cum = np.concatenate([[0.0], np.cumsum(seg)])
+            s_total = float(cum[-1])
+            s = 2.0
+            while s < s_total - step:
+                p0, t0 = _point_at(road, s)
+                p1, t1 = _point_at(road, min(s + step, s_total))
+                if ((p0[0] - cx0) ** 2 + (p0[1] - cy0) ** 2 > radius ** 2 and
+                        (p1[0] - cx0) ** 2 + (p1[1] - cy0) ** 2 > radius ** 2):
+                    s += step
+                    continue
+                n0, n1 = (-t0[1], t0[0]), (-t1[1], t1[0])
+                hw = road.half_width
+                z0 = float(road.z[int(np.clip(np.searchsorted(cum, s) - 1, 0, len(cum) - 2))])
+                z1 = float(road.z[int(np.clip(np.searchsorted(cum, s + step) - 1, 0, len(cum) - 2))])
+                k = int(s // step)
+
+                def at(p, n, d, z):
+                    return (p[0] + n[0] * d, p[1] + n[1] * d, z)
+
+                for side, tag in ((1.0, 0), (-1.0, 1)):
+                    nn0 = (n0[0] * side, n0[1] * side)
+                    nn1 = (n1[0] * side, n1[1] * side)
+                    # meio-fio: face vertical de 13 cm olhando para a rua
+                    a0 = at(p0, nn0, hw + 0.05, z0)
+                    a1 = at(p1, nn1, hw + 0.05, z1)
+                    _quad_out(self.mesh, "guia", a0, a1,
+                              (a1[0], a1[1], z1 + 0.14), (a0[0], a0[1], z0 + 0.14),
+                              (-nn0[0], -nn0[1], 0.0))
+                    # piso da calçada
+                    b0 = at(p0, nn0, hw + 1.30, z0 + 0.14)
+                    b1 = at(p1, nn1, hw + 1.30, z1 + 0.14)
+                    _quad_out(self.mesh, "guia", (a0[0], a0[1], z0 + 0.14),
+                              (a1[0], a1[1], z1 + 0.14), b1, b0, (0.0, 0.0, 1.0))
+                    # muro de lote (vão de portão a cada ~14 passos)
+                    if (k + tag) % 14 >= 12:
+                        continue
+                    w0 = at(p0, nn0, hw + 1.62, 0.0)
+                    w1 = at(p1, nn1, hw + 1.62, 0.0)
+                    g0 = self.ground(w0[0], w0[1]) - 0.30
+                    g1 = self.ground(w1[0], w1[1]) - 0.30
+                    hgt = 2.0
+                    o0 = at(p0, nn0, hw + 1.78, 0.0)
+                    o1 = at(p1, nn1, hw + 1.78, 0.0)
+                    # face da rua
+                    _quad_out(self.mesh, "muro", (w0[0], w0[1], g0), (w1[0], w1[1], g1),
+                              (w1[0], w1[1], g1 + hgt), (w0[0], w0[1], g0 + hgt),
+                              (-nn0[0], -nn0[1], 0.0))
+                    # face do lote
+                    _quad_out(self.mesh, "muro", (o0[0], o0[1], g0), (o1[0], o1[1], g1),
+                              (o1[0], o1[1], g1 + hgt), (o0[0], o0[1], g0 + hgt),
+                              (nn0[0], nn0[1], 0.0))
+                    # topo
+                    _quad_out(self.mesh, "muro", (w0[0], w0[1], g0 + hgt),
+                              (w1[0], w1[1], g1 + hgt),
+                              (o1[0], o1[1], g1 + hgt), (o0[0], o0[1], g0 + hgt),
+                              (0.0, 0.0, 1.0))
+
+                # poste de 36 em 36 m, alternando os lados
+                if int(s) % 36 < step:
+                    side = 1.0 if (int(s) // 36) % 2 == 0 else -1.0
+                    self.pole(p0[0] + n0[0] * side * (hw + 1.15),
+                              p0[1] + n0[1] * side * (hw + 1.15), 7.4)
+                s += step
+
+    def pole(self, x: float, y: float, h: float) -> None:
+        """Poste: fuste quadrado + braço na ponta."""
+        z = self.ground(x, y) - 0.2
+        r = 0.12
+        ring = [(x + math.cos(a) * r, y + math.sin(a) * r)
+                for a in (0.0, math.pi / 2, math.pi, 1.5 * math.pi)]
+        for i in range(4):
+            a0, a1 = ring[i], ring[(i + 1) % 4]
+            out = (a0[0] - x, a0[1] - y, 0.0)
+            _quad_out(self.mesh, "poste", (a0[0], a0[1], z), (a1[0], a1[1], z),
+                      (a1[0], a1[1], z + h), (a0[0], a0[1], z + h), out)
+        _quad_out(self.mesh, "poste",
+                  (x - 0.05, y - 0.05, z + h - 0.35), (x + 0.05, y - 0.05, z + h - 0.35),
+                  (x + 0.05, y + 0.65, z + h - 0.35), (x - 0.05, y + 0.65, z + h - 0.35),
+                  (0.0, 0.0, 1.0))
+
     # ------------------------------------------------------------------ rede
     def run(self, roads: list[Road], casa: tuple[float, float, float],
             total_cap: int = 5600, trees: int = 2600) -> None:
@@ -268,6 +361,9 @@ class Builder:
                         break
                 if len(self.houses) >= total_cap:
                     break
+
+        # calçada, muro e poste perto do spawn (detalhe onde o jogador anda)
+        self.street_furniture(roads, (hx, hy), radius=650.0)
 
         tries = 0
         while len(self.trees) < trees and tries < 260000:

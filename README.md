@@ -21,8 +21,9 @@ spawn.
 | desnível | ~86 m, encostas de 10–20 % (p99 das ruas = 20 %) |
 | malha viária | **529 trechos, 34,6 km** de ruas (traçado real, recortado no mapa) |
 | vias nomeadas | 32 ruas com o nome real do bairro (Rua Florestal, R. Guaraçiaba\*, R. Elói Mendes, R. Baldim, R. Jaboticatubas\*, Rodovia MG-05, Av. Cardoso de Menezes…) |
-| construções | 2.675 casas (1–2 pavimentos, telha ou laje), 82 mil triângulos |
+| construções | 2.675 casas (1–2 pavimentos, telha ou laje), 120 mil triângulos no total |
 | vegetação | 2.600 árvores (morro a leste, encostas, quintais) |
+| mobiliário urbano | meio-fio (13 cm) + calçada, muro de lote (2 m, com vãos de portão) e postes de 36 em 36 m, nas ruas até 650 m do spawn |
 | materiais | asfalto, calçada, terra, grama, rocha (com groundmodel do engine) |
 
 \* nomes atribuídos automaticamente pelo rúbulo do mapa; onde o traçado foi
@@ -149,13 +150,16 @@ de `trace.py` — `CROP`, `PX_M`, `NAMES`).
   fina do terreno é modelada.
 * Casas são blocos paramétricos (não há fachadas reais do bairro); chão de
   asfalto é material de terreno (sem `DecalRoad`), então a aderência vem do
-  groundmodel `asphalt`.
+  groundmodel `asphalt` do material *asfalto*.
+* Casas, muros e postes são **malha estática sem colisão** (um `TSStatic` só,
+  sem malha de colisão): dá para atravessar. Para colisão de verdade seria
+  preciso um DAE só de colisão + `collisionType` por objeto.
 
 ## Próximos passos possíveis
 
 1. `DecalRoad` sobre as ruas (asfalto com grip e textura de verdade).
 2. `Forest` nativo do engine no lugar das árvores em malha única.
-3. Muros, postes, calçadas e comércio de esquina (as fotos mostram muito muro).
+3. Comércio de esquina, marquises e caixa d'água (as fotos mostram muito muro).
 4. DEM real (SRTM/ALOS) assim que houver acesso a dados topográficos → cotas
    exatas rua por rua.
 5. Rio das Velhas e a serra ao fundo do mapa.
