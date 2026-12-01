@@ -74,6 +74,70 @@ for f in files:
 check(len(files) >= 7, f"{len(files)} arquivos items.level.json")
 check(spawn is not None, f"spawn em {spawn and [round(v, 1) for v in spawn['position']]}")
 
+print("== decal roads (GPS / AI / trafego)")
+decal_file = LEVEL / "main" / "MissionGroup" / "Decal_roads" / "items.level.json"
+check(decal_file.exists(), "grupo Decal_roads existe")
+decs = [json.loads(l) for l in decal_file.read_text(encoding="utf-8").splitlines() if l.strip()]
+check(len(decs) > 20, f"{len(decs)} decal roads")
+check(all(d["class"] == "DecalRoad" for d in decs), "todos da classe DecalRoad")
+check(all(d.get("__parent") == "Decal_roads" for d in decs), "__parent correto")
+check(all(len(d["nodes"]) >= 2 for d in decs), "todo decal tem 2+ nós")
+check(all(d.get("material") for d in decs), "todos com material")
+drv = [d.get("drivability", -1) for d in decs]
+check(all(0 < v <= 1 for v in drv), f"drivability no grafo de AI: {sorted(set(drv))}")
+check(all(d.get("improvedSpline") and d.get("autoLanes") for d in decs), "improvedSpline + autoLanes")
+nodes = np.array([n for d in decs for n in d["nodes"]], dtype=np.float64)
+check(len(nodes) > 400, f"{len(nodes)} nós de spline")
+check(np.abs(nodes[:, :2]).max() <= 1024.5, "nós dentro dos limites do mapa")
+zmax = hh.max()
+check(-0.5 <= nodes[:, 2].min() and nodes[:, 2].max() <= zmax + 2.0,
+      f"cota dos nós {nodes[:,2].min():.1f}..{nodes[:,2].max():.1f} m (terreno {zmax:.1f})")
+w = np.unique(np.round(nodes[:, 3], 2))
+check(w.min() >= 3.0 and w.max() <= 20.0, f"larguras usadas: {w.tolist()}")
+# espacamento dos nos: o decal fica deformado se alternar 20 m com 1 m
+sp = []
+for d in decs:
+    p = np.array(d["nodes"], dtype=np.float64)[:, :2]
+    sp += list(np.hypot(*np.diff(p, axis=0).T))
+sp = np.array(sp)
+check(np.percentile(sp, 95) < 12.0, f"espaçamento entre nós p50 {np.median(sp):.1f} / p95 {np.percentile(sp,95):.1f} m")
+
+# conectividade: cada ponta de decal tem que encostar em outra via
+from scipy.spatial import cKDTree
+ends = []
+for i, d in enumerate(decs):
+    p = np.array(d["nodes"], dtype=np.float64)[:, :2]
+    ends.append((i, p[0]))
+    ends.append((i, p[-1]))
+pts = np.array([e[1] for e in ends])
+tree = cKDTree(pts)
+pairs = tree.query_pairs(3.0, output_type="ndarray")
+tocadas = {int(a) for a, b in pairs if ends[a][0] != ends[b][0]} | \
+          {int(b) for a, b in pairs if ends[a][0] != ends[b][0]}
+frac = len(tocadas) / max(1, len(pts))
+check(frac > 0.5, f"{100*frac:.0f}% das pontas de decal encostam em outra via")
+
+print("== mapa do GPS (minimapa)")
+mm = info.get("minimap") or []
+check(len(mm) == 1, f"info.json declara {len(mm)} tile(s) de minimapa")
+if mm:
+    check((LEVEL / mm[0]["file"]).exists(), f"imagem do minimapa existe ({mm[0]['file']})")
+    check(mm[0]["size"] == [2048.0, 2048.0], f"tamanho do tile = {mm[0]['size']}")
+    check(mm[0]["offset"] == [-1024.0, 1024.0], f"offset do tile = {mm[0]['offset']}")
+    from PIL import Image
+    im = Image.open(LEVEL / mm[0]["file"])
+    check(im.size == (2048, 2048), f"PNG {im.size[0]}x{im.size[1]}")
+    arr = np.asarray(im.convert("L"), dtype=np.float32)
+    check(arr.std() > 12, f"imagem com conteúdo (desvio {arr.std():.1f})")
+
+print("== nomes de rua (city.sites.json)")
+sites = json.loads((LEVEL / "city.sites.json").read_text(encoding="utf-8"))
+zs = sites.get("zones", [])
+check(len(zs) > 10, f"{len(zs)} zonas de nome")
+check(all(len(z["vertices"]) >= 6 for z in zs), "zonas com contorno")
+check(all(z["top"]["pos"][2] > z["bot"]["pos"][2] for z in zs), "topo acima da base")
+check((LEVEL / "map.json").exists(), "map.json presente (navgraph vem dos decals)")
+
 print("== materiais")
 tmats = json.loads((LEVEL / "art" / "terrains" / "main.materials.json").read_text("utf-8"))
 internal = [v["internalName"] for v in tmats.values() if v["class"] == "TerrainMaterial"]

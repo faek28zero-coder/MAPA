@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from . import config as C
-from . import layout, level, preview, terrain
+from . import decals, layout, level, minimap, preview, terrain
 from .buildings import Builder
 from .roads import carve, compute_profiles
 
@@ -30,7 +30,11 @@ def build(out_root: Path, size: int = 1024, zip_it: bool = True) -> dict:
 
     print("2/7 relevo base (encosta calibrada)...")
     X, Y = terrain.coords()
-    base = terrain.base_height(X, Y, rng, layout.axis(), layout.pin())
+    ax, pino = layout.axis_from(road_list), layout.pin()
+    d_pin = terrain.calibrate(ax, pino)
+    print(f"    pino da casa 608 a {d_pin:.0f} m do eixo do vale "
+          f"(+{terrain.PIN_RISE:.0f} m de cota)")
+    base = terrain.base_height(X, Y, rng, ax, pino)
     compute_profiles(road_list, base)
 
     print("3/7 corte do terreno (ruas, cal\u00e7adas, encostas)...")
@@ -54,10 +58,15 @@ def build(out_root: Path, size: int = 1024, zip_it: bool = True) -> dict:
     shapes = f"/levels/{C.LEVEL_NAME}/art/shapes/alvorada/casas.dae"
     level.write_art(lvl, builder.mesh.to_dae("alvorada"), tex)
 
+    # DecalRoads: e deles que saem o GPS, o trafego de AI e o desenho das vias
+    decal_items = decals.decals(road_list)
+    n_zonas = level.write_sites(lvl, road_list)
+    print(f"    {len(decal_items)} decal roads, {n_zonas} zonas de nome de rua")
+
     # ponto de spawn: na Rua Florestal, em frente \u00e0 casa n\u00ba 608
     sx, sy, sz, _, _, yaw = layout.spawn(road_list)
     level.write_mission_group(lvl, spawn=(float(sx), float(sy), sz), yaw=yaw,
-                              houses_shape=shapes)
+                              houses_shape=shapes, decals=decal_items)
     level.write_info(lvl, [
         {"name": "Casa n\u00ba 608 \u2014 Rua Florestal",
          "objectname": "spawn_default", "preview": "preview.png"},
@@ -78,6 +87,12 @@ def build(out_root: Path, size: int = 1024, zip_it: bool = True) -> dict:
     hero = preview.level_preview(plain, (float(sx), float(sy)))
     hero.save(lvl / "preview.png", optimize=True)
     hero.save(docs / "mapa_preview.png", optimize=True)
+
+    # fundo do GPS/minimapa: norte para cima, 1 px ~ 1 m
+    minimap.write(lvl / level.MINIMAP_FILE, heights, materials, road_list,
+                  builder.houses, builder.trees, size=2048)
+    minimap.write(docs / "mapa_gps.png", heights, materials, road_list,
+                  builder.houses, builder.trees, size=2048)
 
     preview.write_svg(docs / "ruas_alvorada.svg", road_list, builder.houses,
                       builder.casa, (float(sx), float(sy)))
@@ -100,6 +115,8 @@ def build(out_root: Path, size: int = 1024, zip_it: bool = True) -> dict:
         "casas": len(builder.houses),
         "arvores": len(builder.trees),
         "ruas": len(road_list),
+        "decal_roads": len(decal_items),
+        "zonas_de_nome": n_zonas,
         "comprimento_viario_m": round(sum(r.length for r in road_list)),
         "triangulos_objetos": sum(len(v) for v in builder.mesh.tris.values()),
         "altura_min": float(heights.min()),

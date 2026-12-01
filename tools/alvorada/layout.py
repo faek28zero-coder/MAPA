@@ -28,12 +28,68 @@ def _to_world(px: float, py: float) -> tuple[float, float]:
     return (px - cx) * trace.PX_M, (cy - py) * trace.PX_M
 
 
+def _meta() -> dict:
+    return trace.load().get("meta", {})
+
+
 def axis() -> np.ndarray:
-    """Eixo do vale (Avenida Cardoso) em coordenadas de mundo."""
+    """Eixo do vale (Avenida Cardoso) em coordenadas de mundo.
+
+    O traçado novo carrega o próprio eixo no JSON (a avenida vetorizada da
+    captura); a lista ``AXIS_PX`` fica como reserva do traçado antigo.
+    """
+    m = _meta()
+    if m.get("eixo"):
+        return np.asarray(m["eixo"], dtype=np.float64)
     return np.asarray([_to_world(x, y) for x, y in AXIS_PX], dtype=np.float64)
 
 
+def axis_from(roads: list[Road]) -> np.ndarray:
+    """Eixo do vale a partir das vias já reparadas (a Cardoso inteira).
+
+    A captura corta a avenida em trechos nos cruzamentos; juntar todos os
+    trechos com o nome dela dá uma linha que atravessa o mapa, que é o que o
+    campo de relevo precisa.
+    """
+    base = axis()
+    alvo = [r for r in roads if r.name == "Avenida Cardoso de Menezes"]
+    if not alvo:
+        return base
+    d = base[-1] - base[0]
+    n = float(np.hypot(*d))
+    d = d / n if n > 1e-6 else np.array([1.0, 0.0])
+    pts = np.vstack([r.pts for r in alvo] + [base])
+    t = (pts - base.mean(axis=0)) @ d
+    order = np.argsort(t)
+    pts = pts[order]
+    # reduz a uma linha por faixa de 25 m ao longo do eixo (mediana do lado)
+    nb = max(2, int((t.max() - t.min()) / 25.0) + 1)
+    bins = np.linspace(t.min(), t.max() + 1e-6, nb + 1)
+    idx = np.clip(np.digitize(t[order], bins) - 1, 0, nb - 1)
+    perp = np.array([-d[1], d[0]])
+    u = (pts - base.mean(axis=0)) @ perp
+    out = []
+    for b in range(nb):
+        m = idx == b
+        if m.sum() < 2:
+            continue
+        tb = float(np.median(t[order][m]))
+        ub = float(np.median(u[m]))
+        out.append(base.mean(axis=0) + d * tb + perp * ub)
+    out = np.asarray(out)
+    # estende as pontas para o eixo cobrir o mapa todo
+    if len(out) >= 2:
+        v = out[-1] - out[0]
+        v = v / max(float(np.hypot(*v)), 1e-6)
+        out = np.vstack([out[0] - v * 260.0, out, out[-1] + v * 260.0])
+    return out if len(out) >= 2 else base
+
+
 def pin() -> tuple[float, float]:
+    """Ponto da casa nº 608 (o símbolo de "Casa" do Maps)."""
+    m = _meta()
+    if m.get("casa_608"):
+        return float(m["casa_608"][0]), float(m["casa_608"][1])
     return _to_world(*PIN_PX)
 
 
@@ -85,18 +141,25 @@ def _clip(pts: np.ndarray, half: float) -> list[np.ndarray]:
 
 # --------------------------------------------------------------------------
 def network() -> list[Road]:
-    """Todas as vias traçadas viram objetos `Road` prontos para o carve."""
-    data = trace.load()
+    """Todas as vias tracadas viram objetos `Road` prontos para o carve.
+
+    A geometria passa antes pelo `netfix`, que costura os fragmentos num grafo
+    conexo (interseccoes cortadas, vaos fechados, cadeias por rua).  Sem isso a
+    malha fica em pedacos soltos: o jogo nao acha caminho para o GPS e as ruas
+    "nao se ligam".
+    """
+    from . import netfix
+
     roads: list[Road] = []
     unnamed = 0
     half = C.WORLD / 2.0 - 14.0
-    for item in data["roads"]:
+    for item in netfix.rede():
         name = item.get("name")
         if not name:
             unnamed += 1
             name = f"Rua s/n {unnamed}"
         kind = item.get("kind", "rua")
-        hw = float(item.get("half_width", 3.25))
+        hw = float(item.get("hw", 3.25))
         pts = np.asarray(item["pts"], dtype=np.float64)
         for piece in _clip(pts, half):
             r = Road(name, hw, kind, [], world=piece)

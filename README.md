@@ -1,11 +1,15 @@
 # Alvorada — Sabará / MG (mapa para BeamNG.drive)
 
 Mod de mapa jogável do **bairro Alvorada, em Sabará (MG)**, com a **malha viária
-real do bairro** vetorizada de uma captura do Google Maps: **52 km de ruas
-traçadas rua por rua** (34,6 km delas dentro do mapa), a **Avenida Cardoso de
-Menezes** correndo no fundo do vale
-e a **Rua Florestal** subindo o morro até a **casa nº 608**, que é o ponto de
-spawn.
+real** vetorizada de uma captura do Google Maps, **norte para cima**, na escala
+`1 px = 0,70 m`: a **Avenida Cardoso de Menezes** correndo no fundo do vale e a
+**Rua Florestal** subindo o morro até a **casa nº 608**, que é o ponto de spawn.
+
+As ruas são **DecalRoads dirigíveis**: o jogo monta com elas o grafo de
+navegação, então o **GPS funciona** (a rota aparece no mapa do carro e no app de
+navegação), o **tráfego de AI** roda nas vias e o **nome da rua** aparece no
+minimapa. O minimapa/GPS tem **imagem própria do bairro**
+(`alvorada_minimap.png`, 2048²), com as ruas, as casas e o relevo desenhados.
 
 ![planta do bairro](docs/mapa_alvorada.png)
 
@@ -15,19 +19,19 @@ spawn.
 
 | item | valor |
 |---|---|
-| área | 2048 m × 2048 m (4,2 km²) |
+| área da placa | 2048 m × 2048 m (4,2 km²) |
 | terreno | 2048 × 2048 amostras, célula de 1 m |
-| altimetria | **770 m** na Avenida Cardoso → **856 m** no topo do morro |
-| desnível | ~86 m, encostas de 10–20 % (p99 das ruas = 20 %) |
-| malha viária | **529 trechos, 34,6 km** de ruas (traçado real, recortado no mapa) |
-| vias nomeadas | 32 ruas com o nome real do bairro (Rua Florestal, R. Guaraçiaba\*, R. Elói Mendes, R. Baldim, R. Jaboticatubas\*, Rodovia MG-05, Av. Cardoso de Menezes…) |
-| construções | 2.675 casas (1–2 pavimentos, telha ou laje), 120 mil triângulos no total |
+| bairro mapeado | **1.115 m × 855 m** (o recorte do print prioritário) |
+| altimetria | **770 m** na Avenida Cardoso → **858 m** no topo do morro |
+| desnível | ~88 m; rampas das ruas: mediana **4,0 %**, p90 **16 %**, p99 20 % |
+| malha viária | **44 vias, 8,4 km** (traçado real, costurado: 60 nós, 15 cruzamentos) |
+| vias nomeadas | 24 trechos com nome real (**Av. Cardoso de Menezes, Rua Florestal**, Av. Amália, R. Elói Mendes, R. Baldim, R. Carlos Chagas, R. Jaboticatubas, R. Faria Pereira, R. Campanhã, R. Guaraçiaba, **Rodovia MG-05**, R. Ibirité…) |
+| construções | **1.318 casas** (1–2 pavimentos, telha ou laje), 88 mil triângulos |
 | vegetação | 2.600 árvores (morro a leste, encostas, quintais) |
 | mobiliário urbano | meio-fio (13 cm) + calçada, muro de lote (2 m, com vãos de portão) e postes de 36 em 36 m, nas ruas até 650 m do spawn |
 | materiais | asfalto, calçada, terra, grama, rocha (com groundmodel do engine) |
-
-\* nomes atribuídos automaticamente pelo rúbulo do mapa; onde o traçado foi
-partido em muitos trechos, o nome pode cobrir só parte da via.
+| navegação | 44 `DecalRoad` com `drivability` 0,9–1,0 → GPS, tráfego de AI e vias no minimapa |
+| minimapa/GPS | `alvorada_minimap.png` (2048², 1 px ≈ 1 m), 51 zonas de nome de rua |
 
 ## Instalar no jogo
 
@@ -35,28 +39,56 @@ partido em muitos trechos, o nome pode cobrir só parte da via.
 2. Coloque em:
    `%LOCALAPPDATA%\BeamNG.drive\<versão>\mods\`
    (ex.: `C:\Users\SeuUsuario\AppData\Local\BeamNG.drive\0.36\mods\`)
+   — apague qualquer zip antigo do mesmo mapa antes.
 3. Abra o jogo → **Freeroam / Selecionar mapa** → *Alvorada (Sabará / MG)*.
-   O carro nasce na Rua Florestal, em frente à casa nº 608.
-4. Desça a Florestal (a rua desce o morro em curva) até a Avenida Cardoso e
-   siga para o vale.
+   O carro nasce na Rua Florestal, em frente à casa nº 608, a ~810 m de cota.
+4. Desça a Florestal (ladeira em curva, ~16 % de rampa média nos trechos fortes)
+   até a Avenida Cardoso, no fundo do vale, e siga o bairro.
 
 > Se o mapa não aparecer, ative o mod no **Mod Manager**.
 > Para editar: `F11` (World Editor) → *File → Open Level*.
+
+## O que mudou nesta versão (v3 — traçado refeito)
+
+* **Traçado novo, tirado da captura com norte para cima.** O `trace.py` antigo
+  lia a captura *girada* e com escala chutada — era a causa do "as ruas estão
+  mais perto de erradas do que de certas". O `refmap.py` agora decodifica a
+  captura inteira: separa as ruas por cor, **lê os 27 rótulos de rua** para
+  saber onde cada nome fica, mede a **largura de cada via** (rodovia / avenida /
+  rua), aplica a **rotação do mapa (−25,88°, para o norte ficar em cima)** e
+  converte para metros com **0,70 m/px**, calibrado pelo espaçamento de quadra.
+* **Malha conectada.** Os fragmentos do esqueleto são costurados por
+  `netfix` (nós compartilhados, solda de pontas a até 4 m, fechamento de vãos de
+  até 16 m, remoção de trechos duplicados e de cotos mortos): **56 trechos →
+  44 vias contínuas**, 15 cruzamentos reais. Sobram 25 pontas — são becos sem
+  saída de verdade, como no bairro.
+* **A Rua Florestal é morro de verdade.** O relevo ganhou uma rampa
+  longitudinal (o bairro sobe para leste, na direção do morro florestado) além
+  do perfil de encosta: a Florestal passa de 800 m a 805 m no trecho principal e
+  varia ~27 m entre a grota e a crista. Antes ela saía plana como curva de nível.
+* **GPS com mapa.** O minimapa é desenhado a partir do próprio build (ruas,
+  casas, hipsometria + hillshade), com norte para cima e enquadrado no mundo,
+  e as ruas são DecalRoads dirigíveis — é isso que faz a rota aparecer.
+* **Cotas mais próximas do real**: casa 608 a **+40 m** acima da Cardoso
+  (≈ 810 m), topo do morro a **858 m**, avenida a 770 m.
 
 ## De onde vem a geometria (e o que é real)
 
 ### Ruas — **vetorizadas do mapa**
 
-`tools/alvorada/trace.py` lê uma captura do Google Maps (estilo padrão, ruas em
-cinza-azulado sobre fundo creme), separa a malha viária por cor,
-**esqueletoniza**, converte o esqueleto em polilinhas (grafo + Douglas-Peucker),
-fecha os vãos deixados por rótulos e pelo pino do Maps e converte para metros
-com **1 px = 1,55 m** (calibrado pelo espaçamento típico de quadra, ~60–70 m).
+`tools/alvorada/refmap.py` lê a captura do Google Maps (`image-10.png`,
+1851×1131): isola o cinza-azulado das ruas, **mascara os rótulos**, fecha os
+vãos deixados por texto e widgets, esqueletoniza, converte o esqueleto em
+polilinhas (grafo + Douglas-Peucker 2 px), associa cada rótulo ao trecho mais
+próximo (raio de 26 m) e classifica a via pela **largura relativa** — ≥1,30× a
+mediana é rodovia (8 m), ≥1,08× é avenida (5 m), o resto é rua (3,25 m).
+
 O resultado fica versionado em `tools/alvorada/data/ruas_tracejadas.json`
-(529 trechos, 34,6 km depois do recorte), então **o build não precisa da imagem**.
+(56 trechos, 8,7 km **em metros, norte para cima**, mais a posição da casa 608 e
+do eixo da avenida), então **o build não precisa da imagem**.
 
 Precisão esperada do traçado: **±10 %** (é vetorização de imagem, não dado
-geodésico).
+geodésico), com a orientação vinda da rotação das quadras.
 
 ### Altimetria — **calibrada com as imagens de rua**
 
@@ -68,22 +100,18 @@ observáveis**, não inventadas:
 | referência | cota | como foi obtida |
 |---|---|---|
 | Rua Florestal, nº 584 e 620 | **811 m / 808 m** | a URL do Street View carrega a altitude da câmera (`…,811a,…` e `…,808a,…`) |
-| Avenida Cardoso de Menezes | **770 m** (datum 0 m do level) | adotada como a via mais baixa do bairro; fica ~40 m abaixo da Florestal |
-| topo do morro a leste | **856 m** | perfil de encosta a partir do datum + morro florestado |
-| curvas de 800 m do mapa de relevo | coerentes | o bairro (813–826 m) e o morro (820–856 m) cruzam a cota 800 m como no mapa |
+| Avenida Cardoso de Menezes | **770 m** (datum 0 m do level) | adotada como a via mais baixa do bairro |
+| casa nº 608 / spawn | **≈ 810 m** | +40 m acima da avenida, no pino da casa do mapa |
+| topo do morro a leste | **858 m** | perfil de encosta a partir do datum + morro florestado |
 
-O campo de altura é construído a partir do **eixo do vale**, que é a própria
-Avenida Cardoso traçada do mapa: a cota cresce com a distância até esse eixo
-(`PROFILE_D` / `PROFILE_H` em `terrain.py`), com espigões/grotas de ruído,
-morros gaussianos e o fundo de vale aplainado. As ruas são depois **cortadas no
-terreno** com perfil longitudinal suavizado e rampa limitada a 20 %.
-
-Resultado medido no build:
-
-* pino da casa 608 → **813 m** (alvo: 810 m, das imagens de rua);
-* Avenida Cardoso → 771 m; topo → 856 m;
-* rampas: mediana 3,7 %, p90 12,6 %, p99 20 % — ladeira de Sabará mesmo;
-* desvio entre o eixo das ruas e o terreno carvado: 0,00 m (p95).
+O campo de altura sai do **eixo do vale** (a própria Avenida Cardoso traçada do
+mapa, unindo os trechos): a cota cresce com a distância até esse eixo
+(`PROFILE_D` / `PROFILE_H` em `terrain.py`) **vezes** um fator longitudinal
+(`tilt_factor`, `TILT`) que faz o bairro subir para leste — sem ele, ruas
+paralelas à avenida ficavam planas. Depois entram espigões/grotas de ruído,
+morros gaussianos e o fundo de vale aplainado. As ruas são **cortadas no
+terreno** com perfil longitudinal suavizado (janela de 40 m) e rampa limitada a
+20 %.
 
 O que **não** é medida real: a *forma* da encosta entre as curvas (só as cotas
 âncora são reais). Sem um DEM da região não há como garantir o perfil exato de
@@ -97,14 +125,18 @@ Tudo é gerado por código, sem Blender nem modelador 3D:
 tools/
   alvorada/
     config.py       parâmetros (mundo, altura máxima, materiais, rampa máxima)
-    trace.py        captura do Maps -> polilinhas -> JSON (esqueleto + grafo)
+    refmap.py       captura do Maps -> ruas em metros, norte p/ cima -> JSON
+    trace.py        (legado) primeira versão da vetorização
     data/           ruas_tracejadas.json (geometria versionada)
+    netfix.py       costura dos trechos: nós, interseções, vãos, cadeias por rua
     layout.py       eixo do vale, pino da casa 608, spawn, rede de Road
     noise.py        value noise / ridged
-    terrain.py      encosta calibrada (perfil por distância ao eixo do vale)
+    terrain.py      encosta calibrada (perfil por distância ao eixo + rampa longitudinal)
     roads.py        perfil longitudinal, corte/aterro, materiais do terreno
     buildings.py    casas (com LOD por distância), árvores, casa nº 608
     collada.py      escritor .dae (Collada 1.4.1, Z-up, metros)
+    decals.py       DecalRoads (GPS/AI) e zonas de nome de rua (city.sites.json)
+    minimap.py      imagem do mapa (fundo do GPS e do minimapa)
     level.py        terrain.ter v9, info.json, items.level.json, materiais
     preview.py      planta do bairro (hipsometria + hillshade) e SVG
     build.py        orquestra tudo e monta o .zip
@@ -113,31 +145,35 @@ tools/
 
 Pipeline de 7 passos (`alvorada/build.py`):
 
-1. malha viária real (`layout.network()` — 34,6 km);
+1. malha viária real, costurada pelo `netfix` (`layout.network()` — 8,4 km);
 2. relevo base calibrado (`terrain.base_height`);
 3. perfis das ruas + corte/aterro + mapa de materiais (`roads.py`);
 4. casas, árvores e a casa nº 608 (`buildings.py`);
-5. arquivos do level: `terrain.ter` v9, `info.json`, `items.level.json`;
-6. imagens: planta hipsométrica (`docs/mapa_alvorada.png`), recorte 16:9 do
-   level (`preview.png`), SVG/GeoJSON das ruas;
+5. arquivos do level: `terrain.ter` v9, `info.json`, `items.level.json`,
+   `Decal_roads/` (44 decals), `city.sites.json`, `map.json`;
+6. imagens: planta hipsométrica (`docs/mapa_alvorada.png`), minimapa/GPS
+   (`docs/mapa_gps.png`), recorte 16:9 do level (`docs/mapa_preview.png`),
+   SVG/GeoJSON das ruas;
 7. pacote `dist/Alvorada_Sabara_MG.zip`.
 
 ## Refazer o build
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-cd tools && ../.venv/bin/python -m alvorada.build          # ~15 s, gera level + zip
-cd .. && .venv/bin/python tools/validate_level.py          # confere tudo
+cd tools && ../.venv/bin/python -m alvorada.build --size 1500   # ~25 s
+cd .. && .venv/bin/python tools/validate_level.py               # confere tudo
 ```
 
-Refazer o **traçado** a partir de outra captura do Maps:
+Refazer o **traçado** a partir de outra captura do Maps (norte para cima,
+captura de tela com o mapa "para cima", sem inclinação):
 
 ```bash
-cd tools && ../.venv/bin/python -m alvorada.trace --image ~/captura.png --debug /tmp/dbg.png
+cd tools && ../.venv/bin/python -m alvorada.refmap \
+    --image ~/captura.png --out ../tools/alvorada/data/ruas_tracejadas.json
 ```
 
-(opcional `--out` para outro JSON; a janela, a escala e os nomes ficam no topo
-de `trace.py` — `CROP`, `PX_M`, `NAMES`).
+A escala fica em `PX_M` (0,70 m/px, calibrada pelo espaçamento de quadra) e a
+posição da casa em `CASA608_PX`, no topo de `refmap.py`.
 
 ## Avisos e limites
 
@@ -145,19 +181,21 @@ de `trace.py` — `CROP`, `PX_M`, `NAMES`).
   estrutural do `.ter`, dos JSONs, do `.dae` e do `.zip`).
 * O traçado é aproximado (±10 %) e os **nomes de rua são parciais** — a
   atribuição automática depende de o traçado não estar fragmentado no ponto do
-  rótulo.
+  rótulo (24 dos 27 rótulos foram usados).
 * As cotas são **calibradas por âncoras observadas**, não um DEM: a *forma*
   fina do terreno é modelada.
-* Casas são blocos paramétricos (não há fachadas reais do bairro); chão de
-  asfalto é material de terreno (sem `DecalRoad`), então a aderência vem do
-  groundmodel `asphalt` do material *asfalto*.
+* Casas são blocos paramétricos (não há fachadas reais do bairro).
+* O asfalto é duplo: o terreno tem o material *asfalto* pintado (é o que dá o
+  contato com o pneu, groundmodel `asphalt`) e por cima vai o `DecalRoad`, que
+  desenha a faixa com textura e alimenta o grafo de navegação.
 * Casas, muros e postes são **malha estática sem colisão** (um `TSStatic` só,
   sem malha de colisão): dá para atravessar. Para colisão de verdade seria
   preciso um DAE só de colisão + `collisionType` por objeto.
 
 ## Próximos passos possíveis
 
-1. `DecalRoad` sobre as ruas (asfalto com grip e textura de verdade).
+1. Expandir o recorte: o resto do Alvorada (a oeste/norte) e a ligação com a
+   MG-05 fora da área mapeada.
 2. `Forest` nativo do engine no lugar das árvores em malha única.
 3. Comércio de esquina, marquises e caixa d'água (as fotos mostram muito muro).
 4. DEM real (SRTM/ALOS) assim que houver acesso a dados topográficos → cotas

@@ -103,11 +103,57 @@ HILLS = [
 ]
 
 
+# alvo de cota no pino da casa 608, acima da avenida (Street View: 808-811 m)
+PIN_RISE = 40.0
+
+# a encosta também sobe ao longo do vale: sem esse termo as ruas paralelas à
+# avenida (a própria Rua Florestal) ficariam planas como curva de nível -- e a
+# Florestal é morro.
+TILT = 0.35        # sobe para leste (o morro florestado do bairro)
+TILT_LEN = 600.0   # metros em que o fator varia por TILT
+_PROFILE_SCALE = 1.0
+
+
+def _axis_dir(poly: np.ndarray) -> np.ndarray:
+    v = poly[-1] - poly[0]
+    n = float(np.hypot(*v))
+    return v / n if n > 1e-6 else np.array([1.0, 0.0])
+
+
+def along(poly: np.ndarray, X, Y):
+    """Coordenada ao longo do eixo do vale, medida do meio dele."""
+    d = _axis_dir(poly)
+    mid = poly.mean(axis=0)
+    return (X - mid[0]) * d[0] + (Y - mid[1]) * d[1]
+
+
+def tilt_factor(poly: np.ndarray, X, Y):
+    """Fator de cota ao longo do vale: 1 no meio, cresce para leste.
+
+    Multiplicativo (e exponencial) de propósito: somar uma rampa e cortar em
+    zero criava uma escarpa reta onde o corte acontecia.
+    """
+    return np.exp(-TILT * along(poly, X, Y) / TILT_LEN)
+
+
+def calibrate(poly: np.ndarray, pin: tuple[float, float]) -> float:
+    """Ajusta a escala do perfil para a casa 608 ficar ``PIN_RISE`` m acima."""
+    global _PROFILE_SCALE
+    d = float(np.min(np.hypot(poly[:, 0] - pin[0], poly[:, 1] - pin[1])))
+    # nunca comprime a encosta num muro: a casa precisa de pelo menos ~190 m
+    # de barranco para subir os 40 m
+    h = float(np.interp(max(d, 190.0), PROFILE_D, PROFILE_H))
+    f = float(tilt_factor(poly, np.array(pin[0]), np.array(pin[1])))
+    _PROFILE_SCALE = max(0.2, PIN_RISE / max(h * f, 1e-6))
+    return d
+
+
 def base_height(X: np.ndarray, Y: np.ndarray, rng: np.random.Generator,
                 poly: np.ndarray, pin: tuple[float, float]) -> np.ndarray:
     D, SD = valley_field(poly, pin)
 
-    g = np.interp(D, PROFILE_D, PROFILE_H)
+    g = np.interp(D, PROFILE_D, PROFILE_H) * _PROFILE_SCALE * tilt_factor(poly, X, Y)
+
     h = g.copy()
 
     for cx, cy, amp, sx, sy in HILLS:
@@ -124,7 +170,7 @@ def base_height(X: np.ndarray, Y: np.ndarray, rng: np.random.Generator,
     floor = 1.0 - smoothstep(0.0, 55.0, D)
     h = h * (1.0 - 0.9 * floor) + 0.9 * floor * 0.8
 
-    return np.clip(h, 0.0, C.MAX_HEIGHT - 20.0)
+    return np.clip(h, 0.0, min(C.MAX_HEIGHT - 20.0, 88.0))
 
 
 def elevation_at(x: float, y: float, h: np.ndarray) -> float:

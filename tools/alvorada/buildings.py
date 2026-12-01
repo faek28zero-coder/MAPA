@@ -296,7 +296,7 @@ class Builder:
         cell = 10.0
         placed: dict[tuple[int, int], list[tuple[float, float]]] = {}
 
-        def far_from_house(x: float, y: float, gap: float = 8.5) -> bool:
+        def far_from_house(x: float, y: float, gap: float = 5.6) -> bool:
             cx, cy = int(x // cell), int(y // cell)
             g2 = gap * gap
             for i in range(cx - 1, cx + 2):
@@ -328,14 +328,14 @@ class Builder:
             s_total = float(seg.sum())
             s = 8.0
             put = 0
-            per_road = min(60, max(4, int(s_total / 12.0)))
+            per_road = min(160, max(8, int(s_total / 5.2)))
             while s < s_total - 8.0 and put < per_road:
-                s += float(self.rng.uniform(8.5, 12.5))
+                s += float(self.rng.uniform(7.2, 10.2))
                 p, tan = _point_at(road, s)
                 n = (-tan[1], tan[0])
                 for side in (-1.0, 1.0):
-                    w = float(self.rng.uniform(6.0, 10.5))
-                    dd = float(self.rng.uniform(6.0, 9.0))
+                    w = float(self.rng.uniform(5.0, 7.6))
+                    dd = float(self.rng.uniform(7.0, 11.0))
                     # recuo medido do eixo da via: guia + calcada + muro + fundo do lote
                     off = road.half_width + 1.8 + dd / 2.0 + float(self.rng.uniform(0.2, 1.6))
                     px = p[0] + n[0] * off * side
@@ -348,7 +348,7 @@ class Builder:
                         continue
                     ix = int(np.clip((px + C.WORLD / 2) / C.SQ, 0, C.RES - 1))
                     iy = int(np.clip((py + C.WORLD / 2) / C.SQ, 0, C.RES - 1))
-                    if self.slope[iy, ix] > 1.9:
+                    if self.slope[iy, ix] > 2.4:
                         continue
                     wall_mat = WALL_MATS[int(self.rng.integers(0, len(WALL_MATS)))][0]
                     floors = 1 if self.rng.random() < 0.45 else 2

@@ -43,7 +43,7 @@ class Road:
 # --------------------------------------------------------------------------
 # Perfil longitudinal
 # --------------------------------------------------------------------------
-def _smooth(z: np.ndarray, window_m: float = 26.0, step: float = 1.5) -> np.ndarray:
+def _smooth(z: np.ndarray, window_m: float = 40.0, step: float = 1.5) -> np.ndarray:
     n = max(3, int(window_m / step) | 1)
     k = np.hanning(n)
     k /= k.sum()
@@ -90,7 +90,7 @@ def compute_profiles(roads: list[Road], base: np.ndarray) -> None:
         for r, i in items:
             r.z[i] = avg
     for r in roads:
-        r.z = _smooth(r.z, window_m=14.0)
+        r.z = _smooth(r.z, window_m=22.0)
 
 
 # --------------------------------------------------------------------------

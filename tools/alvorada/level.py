@@ -148,15 +148,18 @@ def _write_jsonl(path: Path, items: list[dict]) -> None:
 
 
 def write_mission_group(root: Path, spawn: tuple[float, float, float],
-                        houses_shape: str | None, yaw: float = 0.0) -> None:
+                        houses_shape: str | None, yaw: float = 0.0,
+                        decals: list[dict] | None = None) -> None:
     main = root / "main"
     _write_jsonl(main / "items.level.json",
                  [{"class": "SimGroup", "name": "MissionGroup"}])
 
     mg = main / "MissionGroup"
-    _write_jsonl(mg / "items.level.json",
-                 [{"class": "SimGroup", "name": "LevelObjects"},
-                  {"class": "SimGroup", "name": "PlayerDropPoints"}])
+    sub = [{"class": "SimGroup", "name": "LevelObjects"},
+           {"class": "SimGroup", "name": "PlayerDropPoints"}]
+    if decals:
+        sub.append({"class": "SimGroup", "name": "Decal_roads"})
+    _write_jsonl(mg / "items.level.json", sub)
 
     lo = mg / "LevelObjects"
     groups = ["infos", "sky", "terrain", "time"]
@@ -174,7 +177,12 @@ def write_mission_group(root: Path, spawn: tuple[float, float, float],
         "maxHeight": C.MAX_HEIGHT,
         "squareSize": C.SQ,
         "baseTexSize": 512,
+        # fundo do GPS/minimapa: caminho relativo a levels/, sem barra inicial
+        "minimapImage": f"levels/{C.LEVEL_NAME}/{MINIMAP_FILE}",
     }])
+
+    if decals:
+        _write_jsonl(mg / "Decal_roads" / "items.level.json", decals)
 
     _write_jsonl(lo / "sky" / "items.level.json", [{
         "class": "ScatterSky",
@@ -245,18 +253,50 @@ def write_mission_group(root: Path, spawn: tuple[float, float, float],
     }])
 
 
+MINIMAP_FILE = "alvorada_minimap.png"
+
+
 def write_info(root: Path, spawns: list[dict]) -> None:
+    half = C.WORLD / 2.0
     info = {
         "title": C.TITLE,
         "description": C.DESCRIPTION,
         "authors": C.AUTHORS,
+        "biome": "temperate",
+        "country": "BR",
+        "region": "Sudeste",
+        "features": "Bairro real de Sabará/MG: ruas vetorizadas do Maps viradas em "
+                    "DecalRoads dirigiveis (GPS e trafego), relevo calibrado e 2.700 casas.",
         "defaultSpawnPointName": "spawn_default",
         "size": [C.WORLD, C.WORLD],
         "previews": ["preview.png"],
         "spawnPoints": spawns,
+        # mapa do menu/GPS: a imagem do bairro, norte para cima, 1 px ~ 1 m
+        "minimap": [{
+            "file": MINIMAP_FILE,
+            "size": [C.WORLD, C.WORLD],
+            "offset": [-half, half],
+        }],
+        # Brasil: mao direita, sem virar a direita no vermelho
+        "roadRules": {"rightHandDrive": True, "turnOnRed": False},
+        "supportsTraffic": True,
+        "supportsTimeOfDay": True,
     }
     (root / "info.json").write_text(
         json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def write_sites(root: Path, roads) -> int:
+    """city.sites.json (nome da rua no minimap) + map.json vazio (navgraph vem
+    dos DecalRoads, como nos niveis oficiais)."""
+    from . import decals as D
+
+    sites = D.sites_json(roads)
+    (root / "city.sites.json").write_text(
+        json.dumps(sites, ensure_ascii=False), encoding="utf-8")
+    (root / "map.json").write_text(
+        json.dumps({"segments": {}}, indent=2), encoding="utf-8")
+    return len(sites["zones"])
 
 
 def write_art(root: Path, dae: str | None, tex: dict) -> None:
