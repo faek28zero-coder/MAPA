@@ -330,11 +330,14 @@ class Builder:
             put = 0
             per_road = min(60, max(4, int(s_total / 12.0)))
             while s < s_total - 8.0 and put < per_road:
-                s += float(self.rng.uniform(10.0, 15.0))
+                s += float(self.rng.uniform(8.5, 12.5))
                 p, tan = _point_at(road, s)
                 n = (-tan[1], tan[0])
                 for side in (-1.0, 1.0):
-                    off = road.half_width + float(self.rng.uniform(3.2, 5.0))
+                    w = float(self.rng.uniform(6.0, 10.5))
+                    dd = float(self.rng.uniform(6.0, 9.0))
+                    # recuo medido do eixo da via: guia + calcada + muro + fundo do lote
+                    off = road.half_width + 1.8 + dd / 2.0 + float(self.rng.uniform(0.2, 1.6))
                     px = p[0] + n[0] * off * side
                     py = p[1] + n[1] * off * side
                     if idx.clearance(px, py) < 0.6:
@@ -348,8 +351,6 @@ class Builder:
                     if self.slope[iy, ix] > 1.9:
                         continue
                     wall_mat = WALL_MATS[int(self.rng.integers(0, len(WALL_MATS)))][0]
-                    w = float(self.rng.uniform(6.0, 10.5))
-                    dd = float(self.rng.uniform(6.0, 9.0))
                     floors = 1 if self.rng.random() < 0.45 else 2
                     flat = self.rng.random() < 0.5
                     rot = math.atan2(tan[1], tan[0]) + (0.0 if side > 0 else math.pi)

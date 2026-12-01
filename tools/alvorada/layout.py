@@ -124,7 +124,7 @@ def casa_608(roads: list[Road]) -> tuple[float, float, float]:
     p = road.pts[i]
     q = road.pts[min(len(road.pts) - 1, i + 6)]
     ang = math.atan2(q[1] - p[1], q[0] - p[0])
-    side = road.half_width + 6.5
+    side = road.half_width + 1.9 + 4.4
     return (float(p[0] - math.sin(ang) * side),
             float(p[1] + math.cos(ang) * side), ang)
 
