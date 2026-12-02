@@ -381,6 +381,7 @@ def build_world(image: str | Path, out_json: str | Path,
             "rotacao_deg": round(math.degrees(theta), 2),
             "janela_px": [0, 0, w, h],
             "largura_mediana_px": round(median_w, 2),
+            "centro_m": [round(float(cx), 2), round(float(cy), 2)],
             "casa_608": [round(casinha[0], 2), round(casinha[1], 2)],
             "eixo": [[round(a, 2), round(b, 2)] for a, b in axis_pts],
             "aviso": "geometria vetorizada da captura; escala calibrada pelo "

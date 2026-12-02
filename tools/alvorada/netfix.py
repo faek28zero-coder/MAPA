@@ -22,7 +22,7 @@ from . import trace
 
 TOL = 2.2          # raio de fusao de nos coincidentes (m)
 SNAP_T = 4.0       # ate aqui a ponta solta "gruda" na outra via (m)
-GAP_MAX = 12.0     # ate aqui o vao vira ligacao nova (m)
+GAP_MAX = 45.0     # ate aqui o vao vira ligacao nova (m)
 MIN_DEAD = 6.0     # aresta sem saida menor que isso e cisco (m)
 MIN_COMP = 60.0    # componentes menores que isso saem do mapa (m)
 CELL = 24.0        # celula da grade de pares candidatos (m)
@@ -309,7 +309,7 @@ def _dist_to_seg(p: np.ndarray, a: np.ndarray, b: np.ndarray):
     return float(np.hypot(*(q - p))), q, t
 
 
-def _close_gaps(g: Graph, max_gap: float = GAP_MAX) -> None:
+def _close_gaps(g: Graph, max_gap: float = GAP_MAX, strict: bool = True) -> None:
     """Cada ponta solta procura a via mais proxima e se liga a ela."""
     adj = g.adjacency()
     tips: list[tuple[int, int]] = []
@@ -326,6 +326,7 @@ def _close_gaps(g: Graph, max_gap: float = GAP_MAX) -> None:
     moves: list[tuple[int, int, np.ndarray]] = []
     links: list[tuple[np.ndarray, np.ndarray, Frag]] = []
     splits: list[tuple[int, np.ndarray]] = []
+    trims: list[tuple[int, int, np.ndarray]] = []
 
     for k, end in tips:
         f = g.frags[k]
@@ -349,12 +350,28 @@ def _close_gaps(g: Graph, max_gap: float = GAP_MAX) -> None:
             continue
         d, q, k2 = best
         # nao ligar quando a ponta ja "mira" na outra via (mesma direcao)
-        if d < 4.0:
+        if strict and d < 4.0:
             u = q - tip
             nu = float(np.hypot(*u))
             v = f.pts[1] - tip if end == 0 else f.pts[-2] - tip
             nv = float(np.hypot(*v))
             if nu > 1e-9 and nv > 1e-9 and abs(float(np.dot(u / nu, v / nv))) > 0.94:
+                continue
+        u = q - tip
+        nu = float(np.hypot(*u))
+        v = f.pts[1] - tip if end == 0 else f.pts[-2] - tip
+        nv = float(np.hypot(*v))
+        dot = float(np.dot(u / nu, v / nv)) if nu > 1e-9 and nv > 1e-9 else 0.0
+        if strict and d > SNAP_T:
+            if dot < -0.5:
+                # a ponta passa da outra via (a mascara do rotulo estica o
+                # esqueleto): corta o excesso e fecha em cima do cruzamento
+                trims.append((k, end, q))
+                splits.append((k2, q))
+                continue
+            # vao longo: liga se a ponta aponta para a outra via, ou se o vao
+            # e curto o bastante para ser a travessa que faltou na vetorizacao
+            if dot < 0.45 and not (d <= 30.0 and dot > -0.2):
                 continue
         if d <= SNAP_T:
             moves.append((k, end, q))
@@ -372,6 +389,18 @@ def _close_gaps(g: Graph, max_gap: float = GAP_MAX) -> None:
         f = g.frags[k]
         f.pts = f.pts.copy()
         f.pts[0 if end == 0 else -1] = p
+    for k, end, p in trims:
+        f = g.frags[k]
+        pts = f.pts.copy()
+        if end == 0:
+            i = int(np.argmin(np.hypot(*(pts - p).T)))
+            pts = np.vstack([p, pts[i + 1:]]) if i + 1 < len(pts) else np.vstack([p, pts[-1]])
+        else:
+            i = int(np.argmin(np.hypot(*(pts - p).T)))
+            pts = np.vstack([pts[:i], p]) if i >= 1 else np.vstack([pts[0], p])
+        if len(pts) >= 2 and _length(pts) > 1.0:
+            f.pts = pts
+            f.len = _length(pts)
     for _tip, _q, frag in links:
         g.frags.append(frag)
     g.reindex()
@@ -539,7 +568,13 @@ def rede(verbose: bool = True) -> list[dict]:
     items = _split_at_intersections(items)
     g = _build_graph(items)
     _merge_close_nodes(g)
-    _close_gaps(g, GAP_MAX)
+    for _ in range(3):        # cada passe fecha o que o anterior revelou
+        _close_gaps(g, GAP_MAX)
+        _merge_close_nodes(g)
+    # passe final sem regra de direcao: ponta de rua a menos de 35 m de outra
+    # via vira travessa (era o que faltava na planta: rua terminando no nada)
+    _close_gaps(g, 35.0, strict=False)
+    _merge_close_nodes(g)
     _prune(g)
     chains = _dedup(_chains(g))
 

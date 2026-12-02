@@ -1,7 +1,17 @@
-ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 3
+ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 4
 =======================================================================
 
 ARQUIVO: Alvorada_Sabara_MG.zip  (NÃO descompacte — o jogo lê o .zip)
+
+O QUE MUDOU NA VERSÃO 4
+-----------------------
+- CONEXAO DAS RUAS FECHADA: onde o rotulo do Google Maps cobria a esquina, a
+  rua terminava 10-35 m antes do cruzamento (era o "faltando conexao de ruas"
+  da planta). Agora a ponta que passa da outra via e recortada no cruzamento,
+  vao de ate 45 m vira travessa e um passe final liga qualquer ponta a menos de
+  35 m de outra rua: 63 vias, 28 cruzamentos (eram 15) e 90 % das pontas
+  encostando em outra via (era 64 %).
+- 1.348 casas no lugar de 1.318.
 
 O QUE MUDOU NA VERSÃO 3
 -----------------------
@@ -13,7 +23,7 @@ O QUE MUDOU NA VERSÃO 3
   (Av. Cardoso de Menezes, Rua Florestal, Av. Amália, R. Elói Mendes,
   R. Baldim, R. Carlos Chagas, R. Jaboticatubas, R. Faria Pereira, R. Campanhã,
   R. Guaraçiaba, Rodovia MG-05, R. Ibirité...).
-- Malha CONECTADA: 56 fragmentos viraram 44 vias contínuas, com 15 cruzamentos
+- Malha CONECTADA: 56 fragmentos viraram 63 vias contínuas, com 28 cruzamentos
   reais (as pontas que sobram são becos sem saída do próprio bairro).
 - A RUA FLORESTAL VIROU MORRO DE VERDADE: o relevo ganhou a rampa longitudinal
   do bairro (sobe para leste, na direção do morro florestado). Antes ela saía
@@ -75,12 +85,12 @@ COMO TESTAR O GPS
 O QUE TEM NO MAPA
 -----------------
 - 2048 x 2048 m, 2048 x 2048 amostras de terreno (célula de 1 m)
-- 44 vias / 8,4 km — malha vetorizada de uma captura do Google Maps (ruas
+- 63 vias / 9,4 km — malha vetorizada de uma captura do Google Maps (ruas
   reais do bairro Alvorada), norte para cima, 0,70 m/px, costurada em rede
-  conexa (60 nós, 15 cruzamentos)
+  conexa (28 cruzamentos; 90 % das pontas encostam em outra via)
 - Altimetria: 770 m na Av. Cardoso de Menezes -> ~810 m na casa nº 608 ->
   858 m no topo do morro (desnível de 88 m; rampas p50 4 %, p90 16 %)
-- 1.318 casas, muros, calçadas, postes e 2.600 árvores
+- 1.348 casas, muros, calçadas, postes e 2.600 árvores
 - Ponto de spawn: Rua Florestal, junto à casa nº 608
 
 

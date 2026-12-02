@@ -167,7 +167,50 @@ def network() -> list[Road]:
             if r.length < 6.0:
                 continue
             roads.append(r)
+    _stitch_tips(roads)
     return roads
+
+
+def _stitch_tips(roads: list[Road], max_gap: float = 35.0) -> None:
+    """Fecha as pontas de rua que morrem a poucos metros de outra via.
+
+    O traçado vem de imagem: onde o rótulo do Maps cobre a esquina, a rua
+    termina antes do cruzamento.  Aí entra um trecho curto ligando as duas,
+    para a malha (e o GPS) ficarem contínuos.
+    """
+    novos: list[Road] = []
+    for r in roads:
+        for end in (0, -1):
+            p = r.pts[end]
+            best = None
+            for o in roads:
+                if o is r:
+                    continue
+                a, b = o.pts[:-1], o.pts[1:]
+                ab = b - a
+                ap = p - a
+                den = np.maximum((ab * ab).sum(1), 1e-9)
+                t = np.clip((ap * ab).sum(1) / den, 0.0, 1.0)
+                proj = a + ab * t[:, None]
+                d = np.hypot(*(proj - p).T)
+                k = int(np.argmin(d))
+                if best is None or d[k] < best[0]:
+                    best = (float(d[k]), proj[k])
+            if best is None:
+                continue
+            d, q = best
+            if not (3.0 < d <= max_gap):
+                continue
+            # já existe ligação nesse ponto?
+            if any(np.hypot(*(o.pts[i] - p)) < 6.0
+                   for o in roads + novos if o is not r for i in (0, -1)):
+                continue
+            link = Road(r.name, max(2.5, r.half_width * 0.9), r.kind, [],
+                        world=np.vstack([p, q]))
+            link.sample()
+            if link.length > 2.5:
+                novos.append(link)
+    roads.extend(novos)
 
 
 def casa_608(roads: list[Road]) -> tuple[float, float, float]:

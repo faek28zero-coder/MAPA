@@ -24,14 +24,14 @@ minimapa. O minimapa/GPS tem **imagem própria do bairro**
 | bairro mapeado | **1.115 m × 855 m** (o recorte do print prioritário) |
 | altimetria | **770 m** na Avenida Cardoso → **858 m** no topo do morro |
 | desnível | ~88 m; rampas das ruas: mediana **4,0 %**, p90 **16 %**, p99 20 % |
-| malha viária | **44 vias, 8,4 km** (traçado real, costurado: 60 nós, 15 cruzamentos) |
+| malha viária | **63 vias, 9,4 km** (traçado real, costurado: 28 cruzamentos) |
 | vias nomeadas | 24 trechos com nome real (**Av. Cardoso de Menezes, Rua Florestal**, Av. Amália, R. Elói Mendes, R. Baldim, R. Carlos Chagas, R. Jaboticatubas, R. Faria Pereira, R. Campanhã, R. Guaraçiaba, **Rodovia MG-05**, R. Ibirité…) |
-| construções | **1.318 casas** (1–2 pavimentos, telha ou laje), 88 mil triângulos |
+| construções | **1.348 casas** (1–2 pavimentos, telha ou laje), 93 mil triângulos |
 | vegetação | 2.600 árvores (morro a leste, encostas, quintais) |
 | mobiliário urbano | meio-fio (13 cm) + calçada, muro de lote (2 m, com vãos de portão) e postes de 36 em 36 m, nas ruas até 650 m do spawn |
 | materiais | asfalto, calçada, terra, grama, rocha (com groundmodel do engine) |
 | navegação | 44 `DecalRoad` com `drivability` 0,9–1,0 → GPS, tráfego de AI e vias no minimapa |
-| minimapa/GPS | `alvorada_minimap.png` (2048², 1 px ≈ 1 m), 51 zonas de nome de rua |
+| minimapa/GPS | `alvorada_minimap.png` (2048², 1 px ≈ 1 m), 63 zonas de nome de rua |
 
 ## Instalar no jogo
 
@@ -48,7 +48,7 @@ minimapa. O minimapa/GPS tem **imagem própria do bairro**
 > Se o mapa não aparecer, ative o mod no **Mod Manager**.
 > Para editar: `F11` (World Editor) → *File → Open Level*.
 
-## O que mudou nesta versão (v3 — traçado refeito)
+## O que mudou nesta versão (v4 — ruas conectadas)
 
 * **Traçado novo, tirado da captura com norte para cima.** O `trace.py` antigo
   lia a captura *girada* e com escala chutada — era a causa do "as ruas estão
@@ -59,9 +59,8 @@ minimapa. O minimapa/GPS tem **imagem própria do bairro**
   converte para metros com **0,70 m/px**, calibrado pelo espaçamento de quadra.
 * **Malha conectada.** Os fragmentos do esqueleto são costurados por
   `netfix` (nós compartilhados, solda de pontas a até 4 m, fechamento de vãos de
-  até 16 m, remoção de trechos duplicados e de cotos mortos): **56 trechos →
-  44 vias contínuas**, 15 cruzamentos reais. Sobram 25 pontas — são becos sem
-  saída de verdade, como no bairro.
+  até 45 m, remoção de trechos duplicados e de cotos mortos): **56 trechos →
+  63 vias contínuas**, 28 cruzamentos reais.
 * **A Rua Florestal é morro de verdade.** O relevo ganhou uma rampa
   longitudinal (o bairro sobe para leste, na direção do morro florestado) além
   do perfil de encosta: a Florestal passa de 800 m a 805 m no trecho principal e
@@ -71,6 +70,14 @@ minimapa. O minimapa/GPS tem **imagem própria do bairro**
   e as ruas são DecalRoads dirigíveis — é isso que faz a rota aparecer.
 * **Cotas mais próximas do real**: casa 608 a **+40 m** acima da Cardoso
   (≈ 810 m), topo do morro a **858 m**, avenida a 770 m.
+* **(v4) Conexão das ruas fechada.** Onde o rótulo do Maps cobria a esquina, o
+  traçado terminava 10–35 m antes do cruzamento — era o "faltando conexão" da
+  planta. Agora: pontas que passam da outra via são **recortadas no
+  cruzamento**, vãos de até 45 m viram **travessa**, e um passe final liga
+  qualquer ponta a menos de 35 m de outra rua. Resultado: **28 cruzamentos**
+  (eram 15), **90 % das pontas encostam em outra via** (eram 64 %) e nenhuma
+  ponta sobrando entre 8 e 45 m. As poucas que restam são o limite do recorte e
+  becos sem saída de verdade.
 
 ## De onde vem a geometria (e o que é real)
 
@@ -145,12 +152,12 @@ tools/
 
 Pipeline de 7 passos (`alvorada/build.py`):
 
-1. malha viária real, costurada pelo `netfix` (`layout.network()` — 8,4 km);
+1. malha viária real, costurada pelo `netfix` (`layout.network()` — 9,4 km);
 2. relevo base calibrado (`terrain.base_height`);
 3. perfis das ruas + corte/aterro + mapa de materiais (`roads.py`);
 4. casas, árvores e a casa nº 608 (`buildings.py`);
 5. arquivos do level: `terrain.ter` v9, `info.json`, `items.level.json`,
-   `Decal_roads/` (44 decals), `city.sites.json`, `map.json`;
+   `Decal_roads/` (63 decals), `city.sites.json`, `map.json`;
 6. imagens: planta hipsométrica (`docs/mapa_alvorada.png`), minimapa/GPS
    (`docs/mapa_gps.png`), recorte 16:9 do level (`docs/mapa_preview.png`),
    SVG/GeoJSON das ruas;

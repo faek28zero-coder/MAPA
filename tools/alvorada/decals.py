@@ -123,7 +123,8 @@ def zonas(roads) -> list[dict]:
                 out.append(_zone(road.name, np.asarray(piece), road.half_width))
                 piece = [p3[i]]
                 acc = 0.0
-        if len(piece) > 1:
+        # contorno com menos de 6 vertices nao e aceito pelo jogo
+        if len(piece) > 3:
             out.append(_zone(road.name, np.asarray(piece), road.half_width))
     for i, z in enumerate(out):
         z["oldId"] = i + 1
