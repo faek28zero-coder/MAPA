@@ -16,18 +16,66 @@ from PIL import Image, ImageDraw
 from . import config as C
 from . import preview
 
+# captura do Google Maps usada como base do mapa (mesmo enquadramento do mundo)
+CAPTURE = None            # caminho opcional; build.py aponta para data/base_maps.jpg
+
+
+def _capture_layer(size: int) -> Image.Image | None:
+    """Base do mapa: a própria captura do Google Maps, no lugar certo do mundo.
+
+    Devolve RGBA com alfa só na área coberta pela captura (fora dela o mapa
+    continua sendo o relevo modelado).
+    """
+    from pathlib import Path
+
+    from PIL import ImageFilter
+
+    from . import refmap12 as R12
+
+    path = Path(CAPTURE) if CAPTURE else \
+        Path(__file__).with_name("data") / "base_maps.jpg"
+    if not path.exists():
+        return None
+    src = Image.open(path).convert("RGB")
+    # limpa os widgets do Google antes de reprojetar (miniatura e logotipo)
+    from PIL import ImageDraw
+    sw, sh = src.size
+    wd = ImageDraw.Draw(src)
+    wd.rectangle([0, int(sh * 0.92), int(sw * 0.075), sh], fill=(248, 244, 244))
+    wd.rectangle([int(sw * 0.64), int(sh * 0.93), sw, sh], fill=(248, 244, 244))
+    w = size / C.WORLD                  # px de tela por metro
+    k = 1.0 / (w * R12.PX_M)            # tela -> px da captura
+    cX, cY = R12.CENTRO
+    ox, oy = R12.ORIGIN
+    a = k
+    c = ox + (cX - C.WORLD / 2.0) / R12.PX_M
+    f = oy - (C.WORLD / 2.0 + cY) / R12.PX_M
+    data = (a, 0.0, c, 0.0, a, f)
+
+    img = src.transform((size, size), Image.AFFINE, data, resample=Image.BICUBIC)
+    white = Image.new("L", src.size, 255)
+    mask = white.transform((size, size), Image.AFFINE, data, resample=Image.BILINEAR)
+    mask = mask.filter(ImageFilter.GaussianBlur(2))
+    img.putalpha(mask)
+    return img
+
 
 def render(heights: np.ndarray, materials: np.ndarray, roads, houses,
-           trees, size: int = 2048) -> Image.Image:
+           trees, size: int = 2048, base: bool = True) -> Image.Image:
     """Mapa norte-para-cima, 1 px ~ 1 m, pronto para o GPS."""
     img = preview.render(heights, materials, [], [], size=size).convert("RGB")
-    d = ImageDraw.Draw(img, "RGBA")
     s = size / C.WORLD
+    capt = _capture_layer(size) if base else None
+    if capt is not None:
+        # a captura cobre só o bairro; fora dela fica o relevo modelado
+        img = Image.alpha_composite(img.convert("RGBA"), capt).convert("RGB")
+    d = ImageDraw.Draw(img, "RGBA")
 
     def px(x: float, y: float) -> tuple[float, float]:
         return (x + C.WORLD / 2.0) * s, (C.WORLD / 2.0 - y) * s
 
     # casas e quintais: mancha clara para o tecido urbano aparecer no mapa
+    # (com a captura do Google como base isso já está desenhado -- não repete)
     block = Image.new("RGBA", img.size, (0, 0, 0, 0))
     bd = ImageDraw.Draw(block)
     for h in houses:
@@ -36,12 +84,20 @@ def render(heights: np.ndarray, materials: np.ndarray, roads, houses,
         x, y = px(h["x"], h["y"])
         bd.rectangle([x - w / 2, y - dp / 2, x + w / 2, y + dp / 2],
                      fill=(226, 214, 198, 235), outline=(120, 108, 96, 255))
-    img = Image.alpha_composite(img.convert("RGBA"), block).convert("RGB")
-    d = ImageDraw.Draw(img, "RGBA")
-
-    for x, y in trees:
-        cx, cy = px(x, y)
-        d.ellipse([cx - 1.6, cy - 1.6, cx + 1.6, cy + 1.6], fill=(36, 62, 30, 210))
+    if capt is None:
+        img = Image.alpha_composite(img.convert("RGBA"), block).convert("RGB")
+        d = ImageDraw.Draw(img, "RGBA")
+        for x, y in trees:
+            cx, cy = px(x, y)
+            d.ellipse([cx - 1.6, cy - 1.6, cx + 1.6, cy + 1.6], fill=(36, 62, 30, 210))
+    else:
+        # malha dirigível por cima da captura: linha fina, só para orientar
+        for road in roads:
+            pts = [px(float(x), float(y)) for x, y in road.pts]
+            if len(pts) < 2:
+                continue
+            d.line(pts, fill=(214, 96, 40, 120), width=2, joint="curve")
+        return img
 
     # ruas: contorno escuro + faixa de asfalto (avenidas mais largas e claras)
     order = sorted(roads, key=lambda r: (r.kind in ("avenida", "rodovia"), r.half_width))

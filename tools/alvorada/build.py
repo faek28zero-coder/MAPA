@@ -78,7 +78,9 @@ def build(out_root: Path, size: int = 1024, zip_it: bool = True) -> dict:
 
     # planta do bairro: hipsometria + sombreamento + nomes de rua
     raw = preview.render(heights, materials, builder.houses, builder.trees, size=size)
-    top = preview.compose(raw.copy(), road_list, builder.casa, (float(sx), float(sy)))
+    top = preview.compose(_plant_base(raw, size), road_list, builder.casa,
+                          (float(sx), float(sy)), labels=False)
+    top = _plant_crop(top, road_list)
     top.save(docs / "mapa_alvorada.png", optimize=True)
 
     # imagem do level (16:9): recorte da planta centrado no bairro
@@ -126,6 +128,30 @@ def build(out_root: Path, size: int = 1024, zip_it: bool = True) -> dict:
     }
     print(json.dumps(stats, indent=2, ensure_ascii=False))
     return stats
+
+
+def _plant_crop(img, roads, margin: int = 70, out: int = 1500):
+    """Recorta a planta na área do bairro (senão é 2/3 de morro vazio)."""
+    from PIL import Image
+
+    s = img.size[0] / __import__("alvorada.config", fromlist=["WORLD"]).WORLD
+    pts = np.concatenate([r.pts for r in roads])
+    x0 = (pts[:, 0].min() + 1024) * s - margin
+    x1 = (pts[:, 0].max() + 1024) * s + margin
+    y0 = (1024 - pts[:, 1].max()) * s - margin
+    y1 = (1024 - pts[:, 1].min()) * s + margin
+    box = (max(0, int(x0)), max(0, int(y0)), min(img.size[0], int(x1)), min(img.size[1], int(y1)))
+    return img.crop(box).resize((out, out), Image.LANCZOS)
+
+
+def _plant_base(raw, size: int):
+    """Base da planta: a captura do Google (norte para cima) + relevo fora dela."""
+    from PIL import Image
+
+    capt = minimap._capture_layer(size)
+    if capt is None:
+        return raw.copy()
+    return Image.alpha_composite(raw.convert("RGBA"), capt).convert("RGB")
 
 
 def _geojson(roads, builder) -> dict:

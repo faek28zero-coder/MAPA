@@ -21,17 +21,17 @@ minimapa. O minimapa/GPS tem **imagem própria do bairro**
 |---|---|
 | área da placa | 2048 m × 2048 m (4,2 km²) |
 | terreno | 2048 × 2048 amostras, célula de 1 m |
-| bairro mapeado | **1.360 m × 920 m** (a captura limpa do Maps, bairro inteiro) |
+| bairro mapeado | **1.300 m × 730 m** (a captura limpa do Maps, bairro inteiro) |
 | altimetria | **770 m** na Avenida Cardoso → **858 m** no topo do morro |
 | desnível | ~88 m; rampas das ruas: mediana **3,8 %**, p90 **15 %**, p99 20 % |
-| malha viária | **134 vias, 11,0 km** (traçado real da captura limpa: 69 cruzamentos) |
+| malha viária | **129 vias, 10,8 km** (traçado real da captura limpa) |
 | vias nomeadas | 24 trechos com nome real (**Av. Cardoso de Menezes, Rua Florestal**, Av. Amália, R. Elói Mendes, R. Baldim, R. Carlos Chagas, R. Jaboticatubas, R. Faria Pereira, R. Campanhã, R. Guaraçiaba, **Rodovia MG-05**, R. Ibirité…) |
-| construções | **1.608 casas** (1–2 pavimentos, telha ou laje), 94 mil triângulos |
+| construções | **1.579 casas** (1–2 pavimentos, telha ou laje), 99 mil triângulos |
 | vegetação | 2.600 árvores (morro a leste, encostas, quintais) |
 | mobiliário urbano | meio-fio (13 cm) + calçada, muro de lote (2 m, com vãos de portão) e postes de 36 em 36 m, nas ruas até 650 m do spawn |
 | materiais | asfalto, calçada, terra, grama, rocha (com groundmodel do engine) |
 | navegação | 44 `DecalRoad` com `drivability` 0,9–1,0 → GPS, tráfego de AI e vias no minimapa |
-| minimapa/GPS | `alvorada_minimap.png` (2048², 1 px ≈ 1 m), 110 zonas de nome de rua |
+| minimapa/GPS | **a própria captura do Google Maps** reprojetada (2048², 1 px = 1 m), 90 zonas de nome |
 
 ## Instalar no jogo
 
@@ -48,7 +48,20 @@ minimapa. O minimapa/GPS tem **imagem própria do bairro**
 > Se o mapa não aparecer, ative o mod no **Mod Manager**.
 > Para editar: `F11` (World Editor) → *File → Open Level*.
 
-## O que mudou nesta versão (v5 — traçado refeito sobre a captura limpa)
+## O que mudou nesta versão (v6 — norte para cima e mapa igual ao print)
+
+* **Norte para cima, sem rotação.** A versão anterior girava o mundo −25,88°
+  para deixar a avenida na horizontal; como a captura do Google já é norte para
+  cima, o bairro saía **girado** em relação ao print. Agora rotação zero: o
+  mundo é o print, 1:1 (1 px = 0,70 m).
+* **O mapa do jogo é a própria captura do Google**, reprojetada para o mundo e
+  recortada no contorno da área capturada: o minimapa/GPS e a planta de
+  `docs/` mostram exatamente o desenho de referência, com as ruas que o jogo
+  vai usar por cima. Fora da área capturada continua o relevo modelado.
+* A casa nº 608 é o próprio ícone de "Casa" do Google nesta captura, em
+  (1536,5 / 324,5) px.
+
+## v5 — traçado refeito sobre a captura limpa
 
 * **O bairro inteiro, e não só o recorte.** A captura nova (`image-12`) é a
   mesma região do print anterior, no mesmo zoom e orientação (conferido pelos

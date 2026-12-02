@@ -90,7 +90,8 @@ def _label(draw: ImageDraw.ImageDraw, xy: tuple[float, float], text: str,
 
 def compose(img: Image.Image, roads: list[Road],
             casa: tuple[float, float, float],
-            spawn: tuple[float, float], header: bool = True) -> Image.Image:
+            spawn: tuple[float, float], header: bool = True,
+            labels: bool = True) -> Image.Image:
     size = img.size[0]
     s = size / C.WORLD
     d = ImageDraw.Draw(img)
@@ -104,6 +105,8 @@ def compose(img: Image.Image, roads: list[Road],
     cand = [r for r in roads if not r.name.startswith("Rua s/n")]
     cand.sort(key=lambda r: (r.kind not in ("avenida", "rodovia"), -r.length))
     for road in cand:
+        if not labels:
+            break
         if road.name in used:
             continue
         pts = road.pts

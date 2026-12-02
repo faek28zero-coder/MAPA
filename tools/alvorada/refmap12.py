@@ -26,9 +26,13 @@ from . import refmap as R
 PX_M = 0.70
 
 # moldura da captura nova no mesmo sistema de pixels da captura antiga
-ORIGIN = (1261.5, 403.5)      # = origem da image-10 + (336, -162)
-THETA = math.radians(-25.88)  # o mapa já estava com o norte para cima
-CENTRO = (-133.6, 108.26)     # centragem usada quando o mundo foi gerado
+# A captura é Google Maps padrão: NORTE PARA CIMA.  A versão anterior girava
+# o mundo para deixar a avenida na horizontal -- isso desalinhava o mapa do
+# print de referência.  Agora rotação zero: o mundo é o print, 1:1.
+ORIGIN = (1003.5, 527.0)      # centro da captura = origem do mundo
+THETA = 0.0
+CENTRO = (0.0, 0.0)
+CASA608_PX = (1536.5, 324.5)  # símbolo de "Casa" na Rua Florestal
 
 # rótulos lidos na captura nova (coordenadas em px da própria imagem)
 LABELS12: list[tuple[str, tuple[float, float]]] = [
@@ -88,6 +92,25 @@ def road_mask(img: np.ndarray) -> np.ndarray:
     m[int(h * 0.93):, int(w * 0.68):] = False        # "Google Maps"
     m[:int(h * 0.06), :int(w * 0.24)] = False        # nome do comércio
     return ndi.binary_fill_holes(m) if False else m
+
+
+def _to_world_pt(p) -> list[float]:
+    c, s = math.cos(THETA), math.sin(THETA)
+    dx, dy = (float(p[0]) - ORIGIN[0]) * PX_M, -(float(p[1]) - ORIGIN[1]) * PX_M
+    return [round((c * dx - s * dy) - CENTRO[0], 2),
+            round((s * dx + c * dy) - CENTRO[1], 2)]
+
+
+def _axis_px(antigo: dict) -> list[tuple[float, float]]:
+    """Volta o eixo do vale (em metros, do JSON antigo) para px da captura."""
+    out = []
+    for x, y in antigo["meta"]["eixo"]:
+        c, s = math.cos(THETA), math.sin(THETA)
+        dx, dy = x + CENTRO[0], y + CENTRO[1]
+        px = c * dx + s * dy
+        py = -s * dx + c * dy
+        out.append((ORIGIN[0] + px / PX_M, ORIGIN[1] - py / PX_M))
+    return out
 
 
 def to_world(items: list[dict], median_w: float) -> list[dict]:
@@ -191,8 +214,8 @@ def build(image: str | Path, out_json: str | Path) -> dict:
             "janela_px": [0, 0, img.shape[1], img.shape[0]],
             "largura_mediana_px": round(median_w, 2),
             "centro_m": [round(float(CENTRO[0]), 2), round(float(CENTRO[1]), 2)],
-            "casa_608": antigo["meta"]["casa_608"],
-            "eixo": antigo["meta"]["eixo"],
+            "casa_608": _to_world_pt(CASA608_PX),
+            "eixo": [_to_world_pt(p) for p in _axis_px(antigo)],
             "aviso": "geometria vetorizada da captura; escala calibrada pelo "
                      "espaçamento de quadra (±10 %)",
         },
