@@ -21,17 +21,17 @@ minimapa. O minimapa/GPS tem **imagem própria do bairro**
 |---|---|
 | área da placa | 2048 m × 2048 m (4,2 km²) |
 | terreno | 2048 × 2048 amostras, célula de 1 m |
-| bairro mapeado | **1.115 m × 855 m** (o recorte do print prioritário) |
+| bairro mapeado | **1.360 m × 920 m** (a captura limpa do Maps, bairro inteiro) |
 | altimetria | **770 m** na Avenida Cardoso → **858 m** no topo do morro |
-| desnível | ~88 m; rampas das ruas: mediana **4,0 %**, p90 **16 %**, p99 20 % |
-| malha viária | **63 vias, 9,4 km** (traçado real, costurado: 28 cruzamentos) |
+| desnível | ~88 m; rampas das ruas: mediana **3,8 %**, p90 **15 %**, p99 20 % |
+| malha viária | **134 vias, 11,0 km** (traçado real da captura limpa: 69 cruzamentos) |
 | vias nomeadas | 24 trechos com nome real (**Av. Cardoso de Menezes, Rua Florestal**, Av. Amália, R. Elói Mendes, R. Baldim, R. Carlos Chagas, R. Jaboticatubas, R. Faria Pereira, R. Campanhã, R. Guaraçiaba, **Rodovia MG-05**, R. Ibirité…) |
-| construções | **1.348 casas** (1–2 pavimentos, telha ou laje), 93 mil triângulos |
+| construções | **1.608 casas** (1–2 pavimentos, telha ou laje), 94 mil triângulos |
 | vegetação | 2.600 árvores (morro a leste, encostas, quintais) |
 | mobiliário urbano | meio-fio (13 cm) + calçada, muro de lote (2 m, com vãos de portão) e postes de 36 em 36 m, nas ruas até 650 m do spawn |
 | materiais | asfalto, calçada, terra, grama, rocha (com groundmodel do engine) |
 | navegação | 44 `DecalRoad` com `drivability` 0,9–1,0 → GPS, tráfego de AI e vias no minimapa |
-| minimapa/GPS | `alvorada_minimap.png` (2048², 1 px ≈ 1 m), 63 zonas de nome de rua |
+| minimapa/GPS | `alvorada_minimap.png` (2048², 1 px ≈ 1 m), 110 zonas de nome de rua |
 
 ## Instalar no jogo
 
@@ -48,7 +48,26 @@ minimapa. O minimapa/GPS tem **imagem própria do bairro**
 > Se o mapa não aparecer, ative o mod no **Mod Manager**.
 > Para editar: `F11` (World Editor) → *File → Open Level*.
 
-## O que mudou nesta versão (v4 — ruas conectadas)
+## O que mudou nesta versão (v5 — traçado refeito sobre a captura limpa)
+
+* **O bairro inteiro, e não só o recorte.** A captura nova (`image-12`) é a
+  mesma região do print anterior, no mesmo zoom e orientação (conferido pelos
+  ícones de POI: Romanelli, casa da R. Florestal e o pino roxo dão o mesmo
+  deslocamento de +336/−162 px), mas **sem rótulos em cima das ruas** e
+  enquadrando o bairro todo. O traçado agora sai dela: **134 vias / 11,0 km**,
+  **69 cruzamentos**, 1.608 casas.
+* **Máscara de vias mais fiel.** Nessa captura as ruas são (190,205,218) e o
+  contorno dos prédios é (212,216,228) — separados por `b−r ≥ 20` **e**
+  `g−r ≥ 10`, senão as quadras entravam como via. Com isso a malha sai inteira,
+  inclusive as ruas estreitas que antes ficavam de fora.
+* **Nomes lidos na captura nova**: 30 rótulos (R. Cel. Vargas, R. Frei
+  Leopoldo, R. Glória, R. Penha, R. Tereza Cristina, R. Baldim, MG-05, Av.
+  Cardoso de Menezes ×2, R. Florestal ×4, R. Jaboticatubas ×3, R. Elói Mendes
+  ×3, R. Faria Pereira ×3, Av. Amália, R. Açucena, R. Ibirité, R. Campanhã,
+  R. Glicério Alves Pinto, R. Carlos Chagas, R. Nanã Kubitscheck Soares) e as
+  que sobraram herdam o nome do traçado anterior.
+
+### v4 — ruas conectadas
 
 * **Traçado novo, tirado da captura com norte para cima.** O `trace.py` antigo
   lia a captura *girada* e com escala chutada — era a causa do "as ruas estão
@@ -132,7 +151,8 @@ Tudo é gerado por código, sem Blender nem modelador 3D:
 tools/
   alvorada/
     config.py       parâmetros (mundo, altura máxima, materiais, rampa máxima)
-    refmap.py       captura do Maps -> ruas em metros, norte p/ cima -> JSON
+    refmap.py       captura do Maps (image-10) -> ruas em metros -> JSON
+    refmap12.py     captura limpa (image-12) -> traçado completo, mesmo mundo
     trace.py        (legado) primeira versão da vetorização
     data/           ruas_tracejadas.json (geometria versionada)
     netfix.py       costura dos trechos: nós, interseções, vãos, cadeias por rua
@@ -152,12 +172,12 @@ tools/
 
 Pipeline de 7 passos (`alvorada/build.py`):
 
-1. malha viária real, costurada pelo `netfix` (`layout.network()` — 9,4 km);
+1. malha viária real, costurada pelo `netfix` (`layout.network()` — 11,0 km);
 2. relevo base calibrado (`terrain.base_height`);
 3. perfis das ruas + corte/aterro + mapa de materiais (`roads.py`);
 4. casas, árvores e a casa nº 608 (`buildings.py`);
 5. arquivos do level: `terrain.ter` v9, `info.json`, `items.level.json`,
-   `Decal_roads/` (63 decals), `city.sites.json`, `map.json`;
+   `Decal_roads/` (134 decals), `city.sites.json`, `map.json`;
 6. imagens: planta hipsométrica (`docs/mapa_alvorada.png`), minimapa/GPS
    (`docs/mapa_gps.png`), recorte 16:9 do level (`docs/mapa_preview.png`),
    SVG/GeoJSON das ruas;
@@ -175,8 +195,7 @@ Refazer o **traçado** a partir de outra captura do Maps (norte para cima,
 captura de tela com o mapa "para cima", sem inclinação):
 
 ```bash
-cd tools && ../.venv/bin/python -m alvorada.refmap \
-    --image ~/captura.png --out ../tools/alvorada/data/ruas_tracejadas.json
+cd tools && ../.venv/bin/python -m alvorada.refmap12 --image ~/image-12.png
 ```
 
 A escala fica em `PX_M` (0,70 m/px, calibrada pelo espaçamento de quadra) e a

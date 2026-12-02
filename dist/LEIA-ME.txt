@@ -1,7 +1,21 @@
-ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 4
+ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 5
 =======================================================================
 
 ARQUIVO: Alvorada_Sabara_MG.zip  (NÃO descompacte — o jogo lê o .zip)
+
+O QUE MUDOU NA VERSÃO 5
+-----------------------
+- BAIRRO INTEIRO: o traçado foi refeito sobre a captura limpa do Google Maps
+  (a mesma região, sem os rótulos em cima das ruas e enquadrando o bairro
+  todo). Agora são 134 vias / 11,0 km, 69 cruzamentos e 1.608 casas -- o
+  desenho bate com o print rua por rua, inclusive as ruas estreitas que antes
+  ficavam de fora.
+- Nomes conferidos na captura nova: R. Cel. Vargas, R. Frei Leopoldo,
+  R. Glória, R. Penha, R. Tereza Cristina, R. Baldim, MG-05, Av. Cardoso de
+  Menezes, R. Florestal, R. Jaboticatubas, R. Elói Mendes, R. Faria Pereira,
+  Av. Amália, R. Açucena, R. Ibirité, R. Campanhã, R. Glicério Alves Pinto,
+  R. Carlos Chagas, R. Nanã Kubitscheck Soares.
+- Cotas: Av. Cardoso 770 m -> casa nº 608 / spawn ~808 m -> topo 858 m.
 
 O QUE MUDOU NA VERSÃO 4
 -----------------------
@@ -85,12 +99,12 @@ COMO TESTAR O GPS
 O QUE TEM NO MAPA
 -----------------
 - 2048 x 2048 m, 2048 x 2048 amostras de terreno (célula de 1 m)
-- 63 vias / 9,4 km — malha vetorizada de uma captura do Google Maps (ruas
+- 134 vias / 11,0 km — malha vetorizada da captura limpa do Google Maps (ruas
   reais do bairro Alvorada), norte para cima, 0,70 m/px, costurada em rede
-  conexa (28 cruzamentos; 90 % das pontas encostam em outra via)
+  conexa (69 cruzamentos; o bairro inteiro, 1.360 x 920 m)
 - Altimetria: 770 m na Av. Cardoso de Menezes -> ~810 m na casa nº 608 ->
   858 m no topo do morro (desnível de 88 m; rampas p50 4 %, p90 16 %)
-- 1.348 casas, muros, calçadas, postes e 2.600 árvores
+- 1.608 casas, muros, calçadas, postes e 2.600 árvores
 - Ponto de spawn: Rua Florestal, junto à casa nº 608
 
 
@@ -120,6 +134,7 @@ FICHA TÉCNICA (para quem quiser mexer)
 Gerado 100 % por código em Python (numpy/scipy/scikit-image/Pillow), sem
 Blender. Repositório: github.com/faek28zero-coder/MAPA
   tools/alvorada/refmap.py    captura do Maps -> ruas em metros (norte p/ cima)
+  tools/alvorada/refmap12.py  captura limpa -> traçado completo do bairro
   tools/alvorada/netfix.py    costura da malha (nós, cruzamentos, vãos, cadeias)
   tools/alvorada/terrain.py   relevo calibrado (encosta + rampa longitudinal)
   tools/alvorada/buildings.py casas, muros, calçadas, postes, árvores
