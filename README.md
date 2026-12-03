@@ -48,7 +48,23 @@ minimapa. O minimapa/GPS tem **imagem própria do bairro**
 > Se o mapa não aparecer, ative o mod no **Mod Manager**.
 > Para editar: `F11` (World Editor) → *File → Open Level*.
 
-## O que mudou nesta versão (v6 — norte para cima e mapa igual ao print)
+## O que mudou nesta versão (v7 — cruzamentos soldados no grafo do jogo)
+
+O BeamNG só liga duas vias quando **um nó de um DecalRoad cai exatamente em
+cima do nó do outro** — é disso que sai o grafo de navegação (e o desenho do
+mapa do `M`). O traçado vinha da imagem com as pontas a 3–8 m do eixo da rua
+vizinha: na planta parecia ligado, mas no jogo cada rua ficava solta.
+
+* `layout._weld_junctions()`: toda ponta de rua é **puxada para o ponto exato**
+  da via vizinha (até 10 m) e esse ponto é inserido como vértice nela.
+* `decals.nodes()`: além da grade de 6 m, agora existe **um nó em cada vértice**
+  da polilinha — então o nó do cruzamento é literalmente o mesmo ponto nas duas
+  vias.
+* Medido no build: **228 de 258 pontas de decal ficam a menos de 0,2 m** do nó
+  de outra via, 236 a menos de 1 m, **nenhuma entre 1 e 5 m**; as 22 restantes
+  são becos sem saída e o limite do recorte.
+
+## v6 — norte para cima e mapa igual ao print
 
 * **Norte para cima, sem rotação.** A versão anterior girava o mundo −25,88°
   para deixar a avenida na horizontal; como a captura do Google já é norte para

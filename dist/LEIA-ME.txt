@@ -1,7 +1,18 @@
-ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 6
+ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 7
 =======================================================================
 
 ARQUIVO: Alvorada_Sabara_MG.zip  (NÃO descompacte — o jogo lê o .zip)
+
+O QUE MUDOU NA VERSÃO 7
+-----------------------
+- CRUZAMENTOS SOLdados: o jogo so liga duas vias quando o no de uma cai
+  exatamente em cima do no da outra. Agora toda ponta de rua e puxada para o
+  ponto exato da via vizinha e esse ponto vira vertice dela, e o decal recebe um
+  no em cada vertice. Resultado medido: 228 de 258 pontas de decal ficam a
+  menos de 0,2 m do no de outra via (antes eram 3-8 m de folga, o que aparecia
+  como rua cortada no mapa do M).
+- Para conferir no jogo: F11 (World Editor) -> Decal Road: as vias devem
+  encostar umas nas outras; no mapa (M) a malha deve aparecer continua.
 
 O QUE MUDOU NA VERSÃO 6
 -----------------------

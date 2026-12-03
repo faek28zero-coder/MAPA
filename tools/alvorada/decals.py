@@ -49,7 +49,12 @@ def nodes(road, step: float = DECAL_STEP, lift: float = 0.06) -> list[list[float
     if total < 1.0:
         return []
     n = max(2, int(round(total / step)) + 1)
-    s = np.linspace(0.0, total, n)
+    # grade uniforme + um nó exatamente em cada vértice da polilinha (é assim
+    # que o cruzamento casa com o nó da rua vizinha -- sem isso o jogo não liga
+    # as vias e o mapa aparece cortado)
+    base = np.linspace(0.0, total, n)
+    extra = [c for c in cum if not np.any(np.abs(base - c) < 0.8)]
+    s = np.sort(np.concatenate([base, np.asarray(extra, dtype=np.float64)]))
     xs = np.interp(s, cum, pts[:, 0])
     ys = np.interp(s, cum, pts[:, 1])
     zs = np.interp(s, cum, z) + lift

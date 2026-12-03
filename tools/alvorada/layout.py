@@ -168,7 +168,62 @@ def network() -> list[Road]:
                 continue
             roads.append(r)
     _stitch_tips(roads)
+    _weld_junctions(roads)
     return roads
+
+
+def _nearest_on(pts: np.ndarray, p: np.ndarray):
+    """(dist, ponto, índice do segmento, t) do ponto de `pts` mais perto de `p`."""
+    a, b = pts[:-1], pts[1:]
+    ab = b - a
+    ap = p - a
+    den = np.maximum((ab * ab).sum(1), 1e-9)
+    t = np.clip((ap * ab).sum(1) / den, 0.0, 1.0)
+    proj = a + ab * t[:, None]
+    d = np.hypot(*(proj - p).T)
+    k = int(np.argmin(d))
+    return float(d[k]), proj[k], k, float(t[k])
+
+
+def _weld_junctions(roads: list[Road], tol: float = 10.0) -> None:
+    """Faz os cruzamentos coincidirem **exatamente**.
+
+    O BeamNG só liga dois DecalRoads quando o nó de um cai em cima do outro (é
+    disso que sai o grafo de navegação do mapa e do GPS).  As pontas do traçado
+    ficam a alguns metros do eixo da via vizinha, e no mapa do jogo isso aparece
+    como rua cortada.  Aqui cada ponta é puxada para o ponto exato da outra via
+    e esse ponto entra como vértice dela; o decal depois põe um nó em cada
+    vértice, então os dois nós ficam na mesma coordenada.
+    """
+    ins: dict[int, list] = {}
+    moves: list[tuple[Road, int, np.ndarray]] = []
+    for r in roads:
+        for e in (0, -1):
+            p = r.pts[e]
+            best = None
+            for o in roads:
+                if o is r:
+                    continue
+                d, q, k, t = _nearest_on(o.pts, p)
+                if best is None or d < best[0]:
+                    best = (d, q, o)
+            if best is None or best[0] > tol:
+                continue
+            d, q, o = best
+            moves.append((r, e, q))
+            ins.setdefault(id(o), []).append((o, q))
+
+    for lst in ins.values():
+        o = lst[0][0]
+        pts = o.pts
+        for _, q in sorted(lst, key=lambda it: -_nearest_on(o.pts, it[1])[2]):
+            d, proj, k, t = _nearest_on(pts, q)
+            if d > 0.2:
+                pts = np.insert(pts, k + 1, proj, axis=0)
+        o.world = pts
+        o.sample()
+    for r, e, q in moves:
+        r.pts[e] = q
 
 
 def _stitch_tips(roads: list[Road], max_gap: float = 35.0) -> None:
