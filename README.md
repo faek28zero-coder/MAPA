@@ -24,14 +24,14 @@ minimapa. O minimapa/GPS tem **imagem própria do bairro**
 | bairro mapeado | **1.300 m × 730 m** (a captura limpa do Maps, bairro inteiro) |
 | altimetria | **770 m** na Avenida Cardoso → **858 m** no topo do morro |
 | desnível | ~88 m; rampas das ruas: mediana **3,8 %**, p90 **15 %**, p99 20 % |
-| malha viária | **129 vias, 10,8 km** (traçado real da captura limpa) |
+| malha viária | **152 vias, 12,0 km** (traçado real da captura limpa, 152 DecalRoads) |
 | vias nomeadas | 24 trechos com nome real (**Av. Cardoso de Menezes, Rua Florestal**, Av. Amália, R. Elói Mendes, R. Baldim, R. Carlos Chagas, R. Jaboticatubas, R. Faria Pereira, R. Campanhã, R. Guaraçiaba, **Rodovia MG-05**, R. Ibirité…) |
-| construções | **1.579 casas** (1–2 pavimentos, telha ou laje), 99 mil triângulos |
+| construções | **1.593 casas** (1–2 pavimentos, telha ou laje), 102 mil triângulos, **com colisão** |
 | vegetação | 2.600 árvores (morro a leste, encostas, quintais) |
 | mobiliário urbano | meio-fio (13 cm) + calçada, muro de lote (2 m, com vãos de portão) e postes de 36 em 36 m, nas ruas até 650 m do spawn |
 | materiais | asfalto, calçada, terra, grama, rocha (com groundmodel do engine) |
 | navegação | 44 `DecalRoad` com `drivability` 0,9–1,0 → GPS, tráfego de AI e vias no minimapa |
-| minimapa/GPS | **a própria captura do Google Maps** reprojetada (2048², 1 px = 1 m), 90 zonas de nome |
+| minimapa/GPS | **a própria captura do Google Maps** reprojetada (2048², 1 px = 1 m), 102 zonas de nome |
 
 ## Instalar no jogo
 
@@ -48,7 +48,18 @@ minimapa. O minimapa/GPS tem **imagem própria do bairro**
 > Se o mapa não aparecer, ative o mod no **Mod Manager**.
 > Para editar: `F11` (World Editor) → *File → Open Level*.
 
-## O que mudou nesta versão (v7 — cruzamentos soldados no grafo do jogo)
+## O que mudou nesta versão (v8 — becos fechados e colisão)
+
+* **Becos que não existem no mapa**: onde a vetorização parava (rótulo, moldura),
+  a rua era cortada no meio do quarteirão. O `layout._extend_through_mask()`
+  consulta a **máscara de vias da própria captura** e continua a rua enquanto
+  houver rua à frente (até 70 m), encostando na via mais próxima. Pontas soltas:
+  **22 → 3** (de 304 pontas).
+* **Colisão**: o `TSStatic` de casas/muros/postes agora vai com
+  `collisionType: "Visible Mesh"` — acabou o carro atravessando parede.
+* `tools/bootstrap.sh` recria o `.venv` (o sandbox zera a pasta entre sessões).
+
+## v7 — cruzamentos soldados no grafo do jogo
 
 O BeamNG só liga duas vias quando **um nó de um DecalRoad cai exatamente em
 cima do nó do outro** — é disso que sai o grafo de navegação (e o desenho do

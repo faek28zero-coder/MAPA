@@ -231,6 +231,10 @@ def write_mission_group(root: Path, spawn: tuple[float, float, float],
             "shapeName": houses_shape,
             "scale": [1, 1, 1],
             "rotationMatrix": [1, 0, 0, 0, 1, 0, 0, 0, 1],
+            # colisão de verdade: sem isso o carro atravessa casa, muro e poste
+            "collisionType": "Visible Mesh",
+            "deferredMaterial": False,
+            "allowPlayerStep": True,
         }])
 
     sx, sy, sz = spawn

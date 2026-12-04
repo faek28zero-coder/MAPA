@@ -168,8 +168,104 @@ def network() -> list[Road]:
                 continue
             roads.append(r)
     _stitch_tips(roads)
+    _extend_through_mask(roads)
     _weld_junctions(roads)
     return roads
+
+
+_MASK_CACHE: dict[str, object] = {}
+
+
+def _road_mask_lazy():
+    """Máscara das vias da captura, no mesmo sistema de pixels do mundo."""
+    if "m" in _MASK_CACHE:
+        return _MASK_CACHE["m"]
+    from pathlib import Path
+
+    from PIL import Image
+
+    from . import refmap12 as R12
+
+    path = Path(__file__).with_name("data") / "base_maps.jpg"
+    m = None
+    if path.exists():
+        m = R12.road_mask(np.asarray(Image.open(path).convert("RGB")))
+    _MASK_CACHE["m"] = m
+    return m
+
+
+def _extend_through_mask(roads: list[Road], max_m: float = 70.0) -> None:
+    """Continua a rua quando a captura mostra que ela segue além da ponta.
+
+    A vetorização corta o traçado onde o rótulo ou a moldura atrapalham.  Se a
+    máscara das vias ainda tem rua à frente da ponta, a rua é esticada até o fim
+    daquele trecho (ou até encostar em outra via) -- é o que fecha os becos que
+    não existem no mapa real.
+    """
+    from . import refmap12 as R12
+
+    mask = _road_mask_lazy()
+    if mask is None:
+        return
+    h, w = mask.shape
+
+    def is_road(x: float, y: float) -> bool:
+        px = int(round(R12.ORIGIN[0] + x / R12.PX_M))
+        py = int(round(R12.ORIGIN[1] - y / R12.PX_M))
+        if not (2 <= px < w - 2 and 2 <= py < h - 2):
+            return False
+        return bool(mask[py - 2:py + 3, px - 2:px + 3].mean() > 0.35)
+
+    def nearest_road(p, skip):
+        best = (1e9, None)
+        for o in roads:
+            if o is skip:
+                continue
+            a, b = o.pts[:-1], o.pts[1:]
+            ab = b - a
+            ap = p - a
+            den = np.maximum((ab * ab).sum(1), 1e-9)
+            t = np.clip((ap * ab).sum(1) / den, 0.0, 1.0)
+            proj = a + ab * t[:, None]
+            d = np.hypot(*(proj - p).T)
+            k = int(np.argmin(d))
+            if d[k] < best[0]:
+                best = (float(d[k]), proj[k])
+        return best
+
+    novos: list[Road] = []
+    for r in roads:
+        for end in (0, -1):
+            p = r.pts[end]
+            if nearest_road(p, r)[0] < 1.0:
+                continue
+            d = r.pts[1] - p if end == 0 else r.pts[-2] - p
+            n = float(np.hypot(*d))
+            if n < 1e-6:
+                continue
+            u = d / n
+            if not is_road(p[0] + u[0] * 6.0, p[1] + u[1] * 6.0):
+                continue
+            ext = [p]
+            step = 2.0
+            s = 0.0
+            while s < max_m:
+                s += step
+                q = p + u * s
+                if not is_road(q[0], q[1]):
+                    break
+                ext.append(q)
+            if len(ext) < 4:
+                continue
+            alvo = nearest_road(np.asarray(ext[-1]), r)
+            if alvo[0] <= 20.0 and alvo[1] is not None:
+                ext.append(np.asarray(alvo[1]))
+            novo = Road(r.name, r.half_width, r.kind, [],
+                        world=np.asarray(ext, dtype=np.float64))
+            novo.sample()
+            if novo.length > 4.0:
+                novos.append(novo)
+    roads.extend(novos)
 
 
 def _nearest_on(pts: np.ndarray, p: np.ndarray):
