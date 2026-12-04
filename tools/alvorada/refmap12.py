@@ -82,9 +82,11 @@ def road_mask(img: np.ndarray) -> np.ndarray:
 
     # o rótulo é cinza e cai em cima da via: entra como provável via
     txt = (a.max(2) < 150) & ((a.max(2) - a.min(2)) < 40)
-    near = ndi.binary_dilation(road, ndi.generate_binary_structure(2, 1), 14)
+    # o rótulo é escrito POR CIMA da via: as letras cortam a faixa e a rua
+    # aparece partida no traçado.  Fechamento maior costura por baixo do texto.
+    near = ndi.binary_dilation(road, ndi.generate_binary_structure(2, 1), 20)
     m = road | (txt & near)
-    m = ndi.binary_closing(m, ndi.generate_binary_structure(2, 1), 5)
+    m = ndi.binary_closing(m, ndi.generate_binary_structure(2, 1), 9)
     m = ndi.binary_opening(m, ndi.generate_binary_structure(2, 1), 1)
 
     h, w = m.shape

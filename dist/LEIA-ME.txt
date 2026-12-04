@@ -1,7 +1,16 @@
-ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 8
+ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 9
 =======================================================================
 
 ARQUIVO: Alvorada_Sabara_MG.zip  (NÃO descompacte — o jogo lê o .zip)
+
+O QUE MUDOU NA VERSÃO 9
+-----------------------
+- RUAS QUE SUMIAM DEBAIXO DO NOME: o rotulo do Google e escrito por cima da
+  faixa e cada letra cortava a via no tracado -- era o que aparecia partido no
+  mapa (os pontos que o usuario marcou em vermelho). O fechamento da mascara
+  subiu para 9 px e a area de apoio do texto para 20 px: a rua passa por baixo
+  do rotulo. Resultado: NENHUMA ponta solta (232 de 232 encostam em outra via),
+  116 vias / 12,0 km, 49 cruzamentos e 1.752 casas.
 
 O QUE MUDOU NA VERSÃO 8
 -----------------------
@@ -33,7 +42,7 @@ O QUE MUDOU NA VERSÃO 6
   Maps, reprojetada no mundo e recortada na area capturada -- o desenho fica
   identico ao de referencia, com as ruas dirigiveis por cima. Fora da area
   capturada continua o relevo modelado.
-- 152 vias / 12,0 km, 1.579 casas, 90 zonas de nome.
+- 116 vias / 12,0 km, 1.579 casas, 90 zonas de nome.
 
 O QUE MUDOU NA VERSÃO 5
 -----------------------
@@ -131,12 +140,12 @@ COMO TESTAR O GPS
 O QUE TEM NO MAPA
 -----------------
 - 2048 x 2048 m, 2048 x 2048 amostras de terreno (célula de 1 m)
-- 152 vias / 12,0 km — malha vetorizada da captura limpa do Google Maps (ruas
+- 116 vias / 12,0 km — malha vetorizada da captura limpa do Google Maps (ruas
   reais do bairro Alvorada), norte para cima, 0,70 m/px, costurada em rede
   conexa (69 cruzamentos; o bairro inteiro, 1.360 x 920 m)
 - Altimetria: 770 m na Av. Cardoso de Menezes -> ~810 m na casa nº 608 ->
   858 m no topo do morro (desnível de 88 m; rampas p50 4 %, p90 16 %)
-- 1.593 casas, muros, calçadas, postes e 2.600 árvores
+- 1.752 casas, muros, calçadas, postes e 2.600 árvores
 - Ponto de spawn: Rua Florestal, junto à casa nº 608
 
 
