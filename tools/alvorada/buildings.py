@@ -99,8 +99,14 @@ class Builder:
 
     # ------------------------------------------------------------------ casa
     def house(self, cx: float, cy: float, ang: float, w: float, d: float,
-              floors: int, wall_mat: str, flat_roof: bool,
-              detail: bool = True) -> None:
+              floors: int, wall_mat: str, roof: str = "gable",
+              shape: str = "rect", detail: bool = True) -> list[tuple[float, float]]:
+        """Casa fiel em planta: retangular, em L ou em T, dentro do lote w×d.
+
+        roof: 'gable' (2 águas), 'hip' (4 águas) ou 'flat' (laje).  Todos os
+        blocos ficam DENTRO do retângulo w×d (o que _lot_clear checou), e o
+        piso acompanha a cota da frente do lote (lado da rua).
+        """
         u = (math.cos(ang), math.sin(ang))
         v = (-math.sin(ang), math.cos(ang))
         hw, hd = w / 2.0, d / 2.0
@@ -114,6 +120,41 @@ class Builder:
         z_front = 0.5 * (zs[0] + zs[2])
         base = zmin - 0.6
         top = z_front + 2.9 * floors + 0.35
+
+        if shape == "L":
+            da = max(3.0, d * 0.52)
+            aw = max(2.0, w * 0.38)
+            su = 1.0 if self.rng.random() < 0.5 else -1.0
+            blocks = [(0.0, -(d - da) / 2.0, w, da),
+                      (-su * aw / 2.0, (d - da) / 2.0, w - aw, d - da)]
+        elif shape == "T":
+            da = max(2.6, d * 0.42)
+            blocks = [(0.0, (d - da) / 2.0, w, d - da),
+                      (0.0, -(d - da) / 2.0, w * 0.55, da)]
+        else:
+            blocks = [(0.0, 0.0, w, d)]
+
+        centers = []
+        for i, (bdu, bdv, bw, bd) in enumerate(blocks):
+            bx = cx + u[0] * bdu + v[0] * bdv
+            by = cy + u[1] * bdu + v[1] * bdv
+            roof_b = roof if i == 0 else ("flat" if roof == "flat" else "gable")
+            self._block(bx, by, ang, bw, bd, floors, wall_mat, roof_b,
+                        base, top, detail=detail and i == 0,
+                        front_block=(i == 0), z_front=z_front)
+            centers.append((bx, by))
+
+        self.houses.append({"x": cx, "y": cy, "w": w, "d": d, "top": top,
+                            "ang": ang, "floors": floors, "wall": wall_mat})
+        return centers
+
+    def _block(self, cx: float, cy: float, ang: float, w: float, d: float,
+               floors: int, wall_mat: str, roof: str,
+               base: float, top: float, detail: bool, front_block: bool,
+               z_front: float) -> None:
+        u = (math.cos(ang), math.sin(ang))
+        v = (-math.sin(ang), math.cos(ang))
+        hw, hd = w / 2.0, d / 2.0
 
         fl = _p((cx, cy), u, v, -hw, -hd, 0.0)
         fr = _p((cx, cy), u, v, hw, -hd, 0.0)
@@ -131,13 +172,13 @@ class Builder:
         wall(bl, fl, (-u[0], -u[1], 0.0))
 
         # esquadrias na fachada (só perto do ponto de spawn — LOD)
-        if detail:
+        if detail and front_block:
             self._opening((cx, cy), u, v, hw, hd, 0.0, 0.95, 2.10, z_front, "casa_esquadria")
             for su in (-0.32, 0.32):
                 self._opening((cx, cy), u, v, hw, hd, su * w, 0.85, 0.95,
                               z_front + 1.30, "casa_esquadria")
 
-        if flat_roof:
+        if roof == "flat":
             mat = "casa_laje"
             z1 = top + 0.30
             a = _p((cx, cy), u, v, -hw - 0.15, -hd - 0.15, z1)
@@ -151,6 +192,20 @@ class Builder:
                 _quad_out(self.mesh, mat,
                           (p0[0], p0[1], top), (p1[0], p1[1], top),
                           (p1[0], p1[1], z1), (p0[0], p0[1], z1), out)
+        elif roof == "hip":
+            mat = "casa_telha"
+            rise = max(0.9, hd * 0.45)
+            rl = max(0.12, hw - hd * 0.85)
+            r0 = _p((cx, cy), u, v, -rl, 0.0, top + rise)
+            r1 = _p((cx, cy), u, v, rl, 0.0, top + rise)
+            e0 = _p((cx, cy), u, v, -hw - 0.4, -hd - 0.4, top)
+            e1 = _p((cx, cy), u, v, hw + 0.4, -hd - 0.4, top)
+            f0 = _p((cx, cy), u, v, -hw - 0.4, hd + 0.4, top)
+            f1 = _p((cx, cy), u, v, hw + 0.4, hd + 0.4, top)
+            _quad_out(self.mesh, mat, e0, e1, r1, r0, (0.0, 0.0, 1.0))
+            _quad_out(self.mesh, mat, f1, f0, r0, r1, (0.0, 0.0, 1.0))
+            _tri_out(self.mesh, mat, e0, r0, f0, (-u[0], -u[1], 0.0))
+            _tri_out(self.mesh, mat, f1, r1, e1, (u[0], u[1], 0.0))
         else:
             mat = "casa_telha"
             rise = max(0.9, hd * 0.45)
@@ -164,9 +219,6 @@ class Builder:
             _quad_out(self.mesh, mat, f1, f0, r0, r1, (0.0, 0.0, 1.0))
             _tri_out(self.mesh, mat, e0, r0, f0, (-u[0], -u[1], 0.0))
             _tri_out(self.mesh, mat, f1, r1, e1, (u[0], u[1], 0.0))
-
-        self.houses.append({"x": cx, "y": cy, "w": w, "d": d, "top": top,
-                            "ang": ang, "floors": floors, "wall": wall_mat})
 
     def _opening(self, center: tuple[float, float], u, v,
                  hw: float, hd: float, su: float, ow: float, oh: float,
@@ -264,8 +316,22 @@ class Builder:
                         continue
                     w0 = at(p0, nn0, hw + 1.62, 0.0)
                     w1 = at(p1, nn1, hw + 1.62, 0.0)
-                    wall_mid = ((w0[0] + w1[0]) / 2, (w0[1] + w1[1]) / 2)
-                    if blocked(*wall_mid):
+                    # nenhuma parede pode entrar em FAIXA DE ROLAMENTO nenhum:
+                    # 5 amostras do segmento contra as OUTRAS vias (gap_fn) e
+                    # contra a PRÓPRIA via (a corda do muro corta curva fechada)
+                    ownpts = road.pts
+                    own_ok = True
+                    for tt in (0.0, 0.25, 0.5, 0.75, 1.0):
+                        sx = w0[0] + (w1[0] - w0[0]) * tt
+                        sy = w0[1] + (w1[1] - w0[1]) * tt
+                        if blocked(sx, sy):
+                            own_ok = False
+                            break
+                        d2 = ((ownpts[:, 0] - sx) ** 2 + (ownpts[:, 1] - sy) ** 2).min()
+                        if d2 < (hw + 0.7) ** 2:
+                            own_ok = False
+                            break
+                    if not own_ok:
                         self.skipped["muro"] += 1
                         continue
                     g0 = self.ground(w0[0], w0[1]) - 0.30
@@ -371,8 +437,9 @@ class Builder:
         v = (-math.sin(ang), math.cos(ang))
         hx = cx + u[0] * 1.0 + v[0] * 1.0
         hy = cy + u[1] * 1.0 + v[1] * 1.0
-        self.house(hx, hy, ang, 9.0, 8.0, 2, "casa_parede_creme", False)
-        add(hx, hy)
+        for bx, by in self.house(hx, hy, ang, 9.0, 8.0, 2, "casa_parede_creme",
+                                 "gable"):
+            add(bx, by)
         self.casa = (hx, hy, ang)
 
         for road in roads:
@@ -423,10 +490,18 @@ class Builder:
                         continue
                     wall_mat = WALL_MATS[int(self.rng.integers(0, len(WALL_MATS)))][0]
                     floors = 1 if self.rng.random() < 0.45 else 2
-                    flat = self.rng.random() < 0.5
+                    # telhado fiel: laje ~30 %, 4 águas ~38 %, 2 águas ~32 %;
+                    # planta: retangular ~50 %, em L ~30 %, em T ~20 %
+                    r1 = self.rng.random()
+                    roof = "flat" if r1 < 0.30 else (
+                        "hip" if self.rng.random() < 0.55 else "gable")
+                    rsh = self.rng.random()
+                    shape = "rect" if rsh < 0.50 else ("L" if rsh < 0.80 else "T")
                     near = (px - hx) ** 2 + (py - hy) ** 2 < 520 ** 2
-                    self.house(px, py, rot, w, dd, floors, wall_mat, flat, detail=near)
-                    add(px, py)
+                    centers = self.house(px, py, rot, w, dd, floors, wall_mat,
+                                         roof, shape, detail=near)
+                    for bx, by in centers:
+                        add(bx, by)
                     put += 1
                     if len(self.houses) >= total_cap:
                         break

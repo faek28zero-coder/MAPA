@@ -59,9 +59,13 @@ def build(out_root: Path, size: int = 1024, zip_it: bool = True) -> dict:
     shapes = f"/levels/{C.LEVEL_NAME}/art/shapes/alvorada/casas.dae"
     level.write_art(lvl, builder.mesh.to_dae("alvorada"), tex)
 
-    # DecalRoads: e deles que saem o GPS, o trafego de AI e o desenho das vias
-    decal_items = decals.decals(road_list)
-    n_zonas = level.write_sites(lvl, road_list)
+    # DecalRoads: e deles que saem o GPS, o trafego de AI e o desenho das vias.
+    # v11: decals/zonas usam as vias de EXIBICAO (copias divididas nos pontos
+    # de troca de nome, nomes oficiais do Maps); terreno/carve/casas ficam com
+    # as vias originais (grafo da v9 intocado).
+    display = decals.display_roads(road_list)
+    decal_items = decals.decals(display)
+    n_zonas = level.write_sites(lvl, display)
     print(f"    {len(decal_items)} decal roads, {n_zonas} zonas de nome de rua")
 
     # ponto de spawn: na Rua Florestal, em frente \u00e0 casa n\u00ba 608
@@ -97,11 +101,12 @@ def build(out_root: Path, size: int = 1024, zip_it: bool = True) -> dict:
     minimap.write(docs / "mapa_gps.png", heights, materials, road_list,
                   builder.houses, builder.trees, size=2048)
 
-    preview.write_svg(docs / "ruas_alvorada.svg", road_list, builder.houses,
+    # v11: documentação com os nomes oficiais (mesmos decals/zonas do level)
+    preview.write_svg(docs / "ruas_alvorada.svg", display, builder.houses,
                       builder.casa, (float(sx), float(sy)))
 
     (docs / "ruas_alvorada.geojson").write_text(
-        json.dumps(_geojson(road_list, builder), ensure_ascii=False), encoding="utf-8")
+        json.dumps(_geojson(display, builder), ensure_ascii=False), encoding="utf-8")
 
     if zip_it:
         print("7/7 empacotando mod...")

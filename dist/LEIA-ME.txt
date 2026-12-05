@@ -1,7 +1,46 @@
-ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 10
+ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 11
 =======================================================================
 
 ARQUIVO: Alvorada_Sabara_MG.zip  (NÃO descompacte — o jogo lê o .zip)
+
+O QUE MUDOU NA VERSÃO 11 — FIDELIDADE TOTAL
+-------------------------------------------
+- NOMES DE RUA = GOOGLE MAPS: cada via foi conferida rótulo a rótulo contra o
+  print do Google Maps (zoom 16) e contra a captura de referência (zoom 17).
+  25 trechos tinham nome errado, herdado ou nenhum nome. Os corredores
+  diagonais estavam "escorregando": quem continuava a Av. Cardoso de Menezes
+  para nordeste estava marcado como "Rua Guaraçiaba" / "Rua Elói Mendes"; o
+  trecho da Rua Florestal na casa nº 608 (e o ramal que passa a casa) estava
+  como "Elói Mendes"; a Rua Jaboticatubas aparecia como "Florestal"; a Rua
+  Faria Pereira como "Jaboticatubas". Correções (25 trechos):
+  * Avenida Cardoso de Menezes: +8 trechos (era Guaraçiaba, Baldim, Elói
+    Mendes ou sem nome) — agora o corredor inteiro, da rotatória a oeste até
+    a curva a leste, tem o nome certo;
+  * Rua Florestal: +2 (trecho da casa nº 608 e ramal NE, eram "Elói Mendes");
+  * Rua Jaboticatubas: +3 (diagonal central e ramal N, eram "Elói Mendes",
+    "Florestal" ou sem nome);
+  * Rua Faria Pereira: +4 (canto NE e ramal que fecha a quadra leste, eram
+    "Elói Mendes", "Jaboticatubas" ou sem nome);
+  * Avenida Amália: +1 (o próprio corredor da avenida — era sem nome);
+  * Rua Campanhã: +1 (era "Carlos Chagas"); Rua Saraiva: +1 (era "Elói
+    Mendes"); Rodovia MG-05: +1 (aproximação oeste do trevo); Rua Penha: +1.
+  Nenhuma via sem nome (117 de 117 com nome; o validador agora confere o
+  conjunto de nomes contra a lista oficial).
+- CASAS COM PLANTA E TELHADO REAL: a v10 desenjava tudo retângulo com telhado
+  de 2 águas ou laje. Agora cada casa é montada em planta retangular (~50 %),
+  em L (~30 %) ou em T (~20 %), sempre DENTRO do lote conferido contra as
+  ruas — e o telhado variou para 2 águas (~32 %), 4 águas (~38 %) e laje
+  (~30 %), como no Street View do bairro.
+- NENHUMA PAREDE EM FAIXA DE ROLAMENTO: além de tirar a física dos muros (v10),
+  a v11 passa a VERIFICAR a geometria: cada segmento de muro é amostrado em 5
+  pontos contra todas as vias (inclusive a própria, na curva). No level atual
+  a parede mais próxima do asfalto ficou a +3,2 m. O validador reprova o
+  pacote se alguma parede entrar na pista.
+- O GRAFO NÃO MUDOU (de propósito): renomear na fonte fazia o costurador
+  trocar cadeias inteiras de lugar (7 pontas soltas). Os nomes novos entram
+  como camada de exibição — decals divididos nos pontos exatos de troca de
+  nome — e a malha continua a da v10: 116 vias / 12,0 km, 49 cruzamentos,
+  0 pontas soltas, 0 pontas sem continuação.
 
 O QUE MUDOU NA VERSÃO 10
 ------------------------
@@ -82,16 +121,19 @@ COMO INSTALAR (Windows)
                     Insert = câmera livre ·  Ctrl+L = recarrega o Lua
 
 
-COMO TESTAR A V10 (3 verificações rápidas)
+COMO TESTAR A V11 (4 verificações rápidas)
 ------------------------------------------
-1. FÍSICA: escale um muro ou bata de frente numa casa — o carro ATRAVESSA
-   (é visual, não tem colisão). O chão continua sólido: o carro roda, derrapa
-   e bate no terreno normalmente. Nenhum muro no meio da rua trava o carro.
-2. MORRO: desça a Rua Florestal do spawn até a Av. Cardoso — ladeira contínua
-   em curva, sem degrau, sem muro de terra, sem salto de nível. No GPS do jogo
-   a rota acompanha a descida.
-3. PLANTÕES: no mapa (M) ou andando a leste do bairro, o morro florestado sobe
-   até ~858 m sem virar mesa.
+1. NOMES: abra o mapa (M) e aproxime numa rua conhecida — a Av. Cardoso de
+   Menezes aparece inteira (a v10 mostrava "Guaraçiaba" no trecho NE); a rua
+   da casa nº 608 é a Rua Florestal.
+2. CASAS: dê uma volta no bairro — há casas em L e em T com telhado de 4
+   águas, 2 águas e laje, cada uma dentro do seu lote.
+3. FÍSICA (segue da v10): escale um muro ou bata de frente numa casa — o carro
+   ATRAVESSA (é visual, não tem colisão). O chão continua sólido. Nenhum muro
+   no meio da rua trava o carro.
+4. MORRO (segue da v10): desça a Rua Florestal do spawn até a Av. Cardoso —
+   ladeira contínua em curva, sem degrau nem muro de terra; spawn a 808 m,
+   vale a 770 m, topo do morro a 858 m.
 
 
 O QUE TEM NO MAPA
@@ -103,7 +145,8 @@ O QUE TEM NO MAPA
 - Altimetria: 770 m na Av. Cardoso de Menezes -> 808 m na casa nº 608 ->
   858 m no topo do morro (desnível de 88 m; rampas p50 3,5 %, p90 12 %,
   máximo 20 %)
-- 1.831 casas, muros, calçadas, postes e 2.600 árvores — todos SEM física
+- 1.793 casas (plantas retangulares, em L e em T; telhados de 2 águas, 4
+  águas e laje), muros, calçadas, postes e 2.600 árvores — todos SEM física
 - Ponto de spawn: Rua Florestal, junto à casa nº 608 (808 m)
 
 
@@ -115,7 +158,9 @@ OBSERVAÇÕES HONESTAS
 - As cotas foram calibradas por âncoras reais (altitude de câmera do Street
   View na Rua Florestal = 808-811 m; curvas de 800 m do mapa de relevo); a
   forma fina da encosta entre as âncoras é modelada, não é DEM.
-- O traçado tem erro de ±10 % e os nomes de rua são parciais.
+- O traçado tem erro de ±10 %; os NOMES de rua agora são conferidos contra o
+  Google Maps (v11), mas rótulos só existem onde o Maps os mostra — ruas
+  curtas sem rótulo herdaram o nome da rua contígua pelo mesmo corredor.
 - O mapa não foi testado dentro do jogo por quem gerou; se algo aparecer
   estranho (casa flutuando, degrau numa rua, spawn errado), avise dizendo o
   nome da rua / o ponto do mapa.

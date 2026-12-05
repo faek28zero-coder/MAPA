@@ -10,10 +10,13 @@ decalroad  (nodes = [x, y, z, largura], improvedSpline, autoLanes, autoJunction)
 """
 from __future__ import annotations
 
+import json
 import re
 import uuid
 
 import numpy as np
+
+from .roads import Road
 
 DRIVE = {"rodovia": 1.0, "avenida": 0.98, "rua_larga": 0.94, "rua": 0.9, "praca": 0.9}
 DECAL_STEP = 6.0          # m entre nos da spline (nos uniformes = curva limpa)
@@ -26,6 +29,78 @@ ZONE_FLOOR = 1.5          # m abaixo do ponto mais baixo
 
 def _uuid() -> str:
     return str(uuid.uuid4())
+
+
+# --------------------------------------------------------------------------
+# v11: nomes de exibição (Google Maps) sem tocar no grafo da v9
+# --------------------------------------------------------------------------
+def display_roads(roads) -> list:
+    """Cópias das vias divididas onde o nome oficial muda (para decals/zonas).
+
+    O netfix costura as cadeias usando os nomes da captura; renomear na fonte
+    mudaria a topologia (7 pontas soltas na 1ª tentativa).  Aqui a malha que
+    vai para o terreno/carve continua a original; o que muda é só o nome que o
+    GPS, o minimapa e as placas mostram: cada via é dividida nos pontos-chave
+    (data/nomes_v11.json) e cada pedaço recebe o nome do rótulo mais próximo.
+    Os pedaços compartilham o vértice exato da divisão (mesma geometria e
+    mesma cota da via-mãe), então a continuidade dirigível se mantém.
+    """
+    from pathlib import Path
+
+    from . import trace
+
+    p = Path(__file__).with_name("data") / "nomes_v11.json"
+    if not p.exists():
+        return list(roads)
+    keys = [(np.asarray(k["pt"], dtype=np.float64), k["nome"])
+            for k in json.loads(p.read_text(encoding="utf-8"))]
+
+    out = []
+    for road in roads:
+        pts = np.asarray(road.pts, dtype=np.float64)
+        # chaves que caem sobre esta via (< 4 m do eixo) -> índice do vértice
+        bounds: list[tuple[int, str]] = []
+        for kp, nome in keys:
+            d = np.hypot(pts[:, 0] - kp[0], pts[:, 1] - kp[1])
+            i = int(np.argmin(d))
+            if d[i] >= 4.0:
+                continue
+            bounds.append((i, nome))
+        bounds.sort()
+        if not bounds:
+            out.append(road)
+            continue
+        # nome por pedaço: chave mais próxima do PONTO MÉDIO do pedaço
+        idxs = [0] + [i for i, _ in bounds] + [len(pts) - 1]
+        pieces = []
+        for a, b in zip(idxs[:-1], idxs[1:]):
+            if b <= a:
+                continue
+            mid = (a + b) // 2
+            nome, best = road.name, 1e18
+            for kp, kn in keys:
+                dd = np.hypot(pts[mid, 0] - kp[0], pts[mid, 1] - kp[1])
+                if dd < best:
+                    best, nome = dd, kn
+            pieces.append((a, b, nome))
+        # funde pedaços consecutivos com o mesmo nome
+        merged = [pieces[0]]
+        for a, b, nm in pieces[1:]:
+            if nm == merged[-1][2]:
+                merged[-1] = (merged[-1][0], b, nm)
+            else:
+                merged.append((a, b, nm))
+        for a, b, nm in merged:
+            if b - a < 2:
+                continue
+            sub = Road(nm, road.half_width, road.kind, [])
+            # recorte EXATO da via-mãe (vértices e cotas idênticos): os decals
+            # divididos compartilham o vértice da fronteira -> a pista continua
+            # contínua e na mesma altura
+            sub.pts = pts[a:b + 1].copy()
+            sub.z = np.asarray(road.z[a:b + 1], dtype=np.float64).copy()
+            out.append(sub)
+    return out
 
 
 def _slug(text: str) -> str:

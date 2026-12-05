@@ -218,6 +218,77 @@ dist_r = _edt(~rmask, sampling=1.0)
 esc = int(((sl > 0.9) & (dist_r < 14.0)).sum())
 check(esc < 50, f"células de escarpa (>90 %) junto às vias: {esc}")
 
+print("== v11: nomes oficiais do Google Maps")
+OFICIAIS = ["Avenida Cardoso de Menezes", "Rua Florestal", "Rua Jaboticatubas",
+            "Avenida Amália", "Rua Elói Mendes", "Rua Faria Pereira", "Rua Baldim",
+            "Rua Cel. Vargas", "Rua Glória", "Rua Saraiva", "Rua Glicério Alves Pinto",
+            "Rua Tereza Cristina", "Rodovia MG-05", "Rua Campanhã", "Rua Açucena",
+            "Rua Carlos Chagas", "Rua Frei Leopoldo", "Rua Ibirité", "Rua Penha",
+            "Rua Nanã Kubitscheck Soares"]
+import re as _re
+
+def _slug11(text: str) -> str:
+    s = _re.sub(r"[áàâãä]", "a", text.lower())
+    s = _re.sub(r"[éèêë]", "e", s)
+    s = _re.sub(r"[íìîï]", "i", s)
+    s = _re.sub(r"[óòôõö]", "o", s)
+    s = _re.sub(r"[úùûü]", "u", s)
+    s = _re.sub(r"ç", "c", s)
+    return _re.sub(r"[^a-z0-9]+", "_", s).strip("_")
+
+oficiais_slug = {_slug11(n) for n in OFICIAIS}
+nomes_decal = []
+for d_ in decs:
+    parts = d_["name"].split("_", 2)
+    nomes_decal.append(parts[2] if len(parts) >= 3 else "")
+nn = [n for n in nomes_decal if n]
+check(len(nn) == len(nomes_decal),
+      f"todas as vias têm nome ({len(nn)}/{len(nomes_decal)})")
+check(set(nn) <= oficiais_slug,
+      f"nomes no set oficial do Google Maps ({len(set(nn))} nomes usados)")
+faltando = sorted(oficiais_slug - set(nn))
+print(f"         (ruas oficiais não presentes no level: {len(faltando)})")
+
+print("== v11: nenhuma parede dentro da faixa de rolamento")
+# vértices de materiais de PAREDE (muro de lote + paredes de casa) contra a
+# faixa de rolamento de TODAS as vias -- parede que cruza rua é FALHA, mesmo
+# sem colisão (v10 derrubou a física; a v11 garante a geometria)
+wall_mats = {t.get("material") for t in tris
+             if (t.get("material") or "").startswith(("muro", "casa_parede"))}
+wall_idx = []
+for t in tris:
+    if t.get("material") not in wall_mats:
+        continue
+    p = [int(v) for v in t.find("c:p", ns).text.split()]
+    wall_idx.extend(p[0::2])          # stride 2 (vertex, normal)
+wall_idx = np.array(sorted(set(wall_idx)), dtype=np.int64)
+wv = verts[wall_idx][:, :2] if len(wall_idx) else np.zeros((0, 2))
+check(len(wv) > 1000, f"vértices de parede no DAE: {len(wv)} (materiais {sorted(wall_mats)})")
+piores = 0.0
+for d_ in decs:
+    nd = np.array(d_["nodes"], dtype=np.float64)
+    xy = nd[:, :2]
+    hw = float(nd[0, 3]) / 2.0
+    m = ((wv[:, 0] >= xy[:, 0].min() - 10) & (wv[:, 0] <= xy[:, 0].max() + 10) &
+         (wv[:, 1] >= xy[:, 1].min() - 10) & (wv[:, 1] <= xy[:, 1].max() + 10))
+    if not m.any():
+        continue
+    segs = np.stack([xy[:-1], xy[1:]], 1)          # (s, 2, 2)
+    P = wv[m]                                       # (v, 2)
+    ab = segs[:, 1] - segs[:, 0]                    # (s, 2)
+    L2 = (ab ** 2).sum(1)
+    L2[L2 == 0] = 1e-9
+    # (v, s, 2): pesado -> em blocos de 4096 vértices
+    for i0 in range(0, len(P), 4096):
+        B = P[i0:i0 + 4096]
+        ap = B[:, None, :] - segs[None, :, 0]       # (b, s, 2)
+        tt = np.clip((ap * ab[None]).sum(-1) / L2[None], 0.0, 1.0)
+        proj = segs[None, :, 0] + tt[..., None] * ab[None]
+        dist = np.hypot(*(B[:, None, :] - proj).T)
+        piores = max(piores, float(dist.min(1).min() - hw))
+check(piores >= -0.6,
+      f"parede mais próxima da faixa: {piores:+.2f} m da borda do asfalto (mínimo -0,6)")
+
 print("== pacote")
 if ZIP.exists():
     with zipfile.ZipFile(ZIP) as z:

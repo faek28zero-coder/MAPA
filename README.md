@@ -26,7 +26,7 @@ minimapa. O minimapa/GPS tem **imagem própria do bairro**
 | desnível | ~88 m; rampas das ruas: mediana **3,5 %**, p90 **12 %**, máx. 20 % |
 | malha viária | **116 vias, 12,0 km** (traçado real, 116 DecalRoads, 49 cruzamentos) |
 | vias nomeadas | 24 trechos com nome real (**Av. Cardoso de Menezes, Rua Florestal**, Av. Amália, R. Elói Mendes, R. Baldim, R. Carlos Chagas, R. Jaboticatubas, R. Faria Pereira, R. Campanhã, R. Guaraçiaba, **Rodovia MG-05**, R. Ibirité…) |
-| construções | **1.831 casas** (1–2 pavimentos, telha ou laje), 100 mil triângulos, **sem física — só o chão colide** |
+| construções | **1.793 casas** (1–2 pavimentos; plantas retangular, em L e em T; telha de 2–4 águas ou laje), 110 mil triângulos, **sem física — só o chão colide** |
 | vegetação | 2.600 árvores (morro a leste, encostas, quintais) |
 | mobiliário urbano | meio-fio (13 cm) + calçada, muro de lote (2 m, com vãos de portão) e postes de 36 em 36 m, nas ruas até 650 m do spawn |
 | materiais | asfalto, calçada, terra, grama, rocha (com groundmodel do engine) |
@@ -48,7 +48,27 @@ minimapa. O minimapa/GPS tem **imagem própria do bairro**
 > Se o mapa não aparecer, ative o mod no **Mod Manager**.
 > Para editar: `F11` (World Editor) → *File → Open Level*.
 
-## O que mudou nesta versão (v10 — só o chão tem física + morro de verdade)
+## O que mudou nesta versão (v11 — fidelidade total: nomes, plantas e telhados)
+
+**1) Nomes = Google Maps**: conferência rótulo a rótulo do print (zoom 16)
+contra a captura (zoom 17) corrigiu **25 trechos** — os corredores diagonais
+estavam com nomes trocados ("Guaraçiaba"/"Elói Mendes" no lugar da Av. Cardoso
+de Menezes; "Elói Mendes" na Florestal da casa 608; "Florestal" na
+Jaboticatubas; "Jaboticatubas" na Faria Pereira; Campanhã como Carlos Chagas;
+Av. Amália sem nome). Nenhuma via sem nome (117/117) e o validador confere o
+conjunto contra a lista oficial. Os nomes entram como camada de exibição
+(decals/zonas), então **o grafo da v9–v10 não mudou**: 116 vias / 12,0 km,
+49 cruzamentos, 0 pontas soltas.
+
+**2) Casas com planta e telhado**: retangular (~50 %), em L (~30 %) e em T
+(~20 %), sempre dentro do lote já conferido contra as vias; telhado de 2 águas,
+4 águas ou laje.
+
+**3) Nenhuma parede em faixa de rolamento**: cada segmento de muro é verificado
+em 5 pontos contra todas as vias (inclusive a própria, na curva) — parede mais
+próxima do asfalto: +3,2 m; o validador reprova o pacote se invadir a pista.
+
+## O que mudou na v10 (só o chão tem física + morro de verdade)
 
 **1) Física**: só o terreno colide. A v8/v9 punha `collisionType: "Visible Mesh"`
 no TSStatic único de casas/muros/postes — 102 mil triângulos viravam colisão e
