@@ -168,6 +168,56 @@ check(verts.shape[0] == int(pos_el.get("count")) // 3, "contagem de vértices do
 check(np.abs(verts[:, :2]).max() <= 1024, "geometria dentro dos limites do mapa")
 check(abs(verts[:, 2].min()) < 30 and verts[:, 2].max() <= 200, "altura do DAE plausível")
 
+print("== v10: física só no chão + relevo do morro")
+# nenhum objeto com colisão: só o terreno (o chão) pode colidir
+tsstatics = []
+for f in files:
+    for line in f.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        it = json.loads(line)
+        if it.get("class") == "TSStatic":
+            tsstatics.append(it)
+check(len(tsstatics) >= 1, f"{len(tsstatics)} TSStatic no level")
+check(all(t.get("collisionType") == "None" for t in tsstatics),
+      "TSStatic sem colisão (collisionType None) -- muro/casa/poste não bloqueiam")
+
+# rampa máxima nas vias <= 20 % (a ladeira não pode virar parede)
+gmax = 0.0
+for d in decs:
+    nd = np.array(d["nodes"], dtype=np.float64)
+    seg = np.hypot(*np.diff(nd[:, :2], axis=0).T)
+    gmax = max(gmax, float(np.max(np.abs(np.diff(nd[:, 2])) / np.maximum(seg, 1e-6))))
+check(gmax <= 0.205, f"rampa máxima nas vias = {100*gmax:.1f} % (limite 20 %)")
+
+# cotas de referência do Alvorada (Cardoso 770 / casa 608 808-811 / morro 856-858)
+alt_spawn = 770.0 + spawn["position"][2] - 1.7
+check(806.0 <= alt_spawn <= 811.5, f"spawn na Rua Florestal a {alt_spawn:.1f} m (referência 808-811)")
+alt_min, alt_max = 770.0 + hh.min(), 770.0 + hh.max()
+check(768.0 <= alt_min <= 772.0, f"fundo do vale (Av. Cardoso) em {alt_min:.1f} m (referência 770)")
+check(853.0 <= alt_max <= 859.5, f"topo do morro em {alt_max:.1f} m (referência 856-858)")
+
+# sem platô no morro (o clip reto da v9 achataba 13,6 % do mapa) e sem
+# escarpa/degrau junto às vias -- dentro do recorte da área do bairro
+from scipy.ndimage import distance_transform_edt as _edt
+hh2 = hh.reshape(size, size)          # matriz (linhas = y, colunas = x)
+rmask = np.zeros(hh2.shape, dtype=bool)
+ix = np.clip(np.round(nodes[:, 0] + 1024.0).astype(int), 0, size - 1)
+iy = np.clip(np.round(nodes[:, 1] + 1024.0).astype(int), 0, size - 1)
+rmask[iy, ix] = True
+x0, x1 = int(nodes[:, 0].min() - 150), int(nodes[:, 0].max() + 150)
+y0, y1 = int(nodes[:, 1].min() - 150), int(nodes[:, 1].max() + 150)
+box = (slice(max(0, y0 + 1024), min(size, y1 + 1024)),
+       slice(max(0, x0 + 1024), min(size, x1 + 1024)))
+gx, gy = np.gradient(hh2, 1.0)
+sl = np.hypot(gx, gy)
+crop = (hh2 > 40.0)[box]
+flat = float(np.mean(sl[box][crop] < 0.002)) if crop.any() else 0.0
+check(flat < 0.005, f"terreno plano (<0,2 % de rampa) no morro: {100*flat:.2f} % da área do bairro")
+dist_r = _edt(~rmask, sampling=1.0)
+esc = int(((sl > 0.9) & (dist_r < 14.0)).sum())
+check(esc < 50, f"células de escarpa (>90 %) junto às vias: {esc}")
+
 print("== pacote")
 if ZIP.exists():
     with zipfile.ZipFile(ZIP) as z:

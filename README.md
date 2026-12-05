@@ -22,11 +22,11 @@ minimapa. O minimapa/GPS tem **imagem própria do bairro**
 | área da placa | 2048 m × 2048 m (4,2 km²) |
 | terreno | 2048 × 2048 amostras, célula de 1 m |
 | bairro mapeado | **1.300 m × 730 m** (a captura limpa do Maps, bairro inteiro) |
-| altimetria | **770 m** na Avenida Cardoso → **858 m** no topo do morro |
-| desnível | ~88 m; rampas das ruas: mediana **3,8 %**, p90 **15 %**, p99 20 % |
+| altimetria | **770 m** na Avenida Cardoso → **808 m** na casa 608 → **858 m** no topo do morro |
+| desnível | ~88 m; rampas das ruas: mediana **3,5 %**, p90 **12 %**, máx. 20 % |
 | malha viária | **116 vias, 12,0 km** (traçado real, 116 DecalRoads, 49 cruzamentos) |
 | vias nomeadas | 24 trechos com nome real (**Av. Cardoso de Menezes, Rua Florestal**, Av. Amália, R. Elói Mendes, R. Baldim, R. Carlos Chagas, R. Jaboticatubas, R. Faria Pereira, R. Campanhã, R. Guaraçiaba, **Rodovia MG-05**, R. Ibirité…) |
-| construções | **1.752 casas** (1–2 pavimentos, telha ou laje), 104 mil triângulos, **com colisão** |
+| construções | **1.831 casas** (1–2 pavimentos, telha ou laje), 100 mil triângulos, **sem física — só o chão colide** |
 | vegetação | 2.600 árvores (morro a leste, encostas, quintais) |
 | mobiliário urbano | meio-fio (13 cm) + calçada, muro de lote (2 m, com vãos de portão) e postes de 36 em 36 m, nas ruas até 650 m do spawn |
 | materiais | asfalto, calçada, terra, grama, rocha (com groundmodel do engine) |
@@ -48,16 +48,44 @@ minimapa. O minimapa/GPS tem **imagem própria do bairro**
 > Se o mapa não aparecer, ative o mod no **Mod Manager**.
 > Para editar: `F11` (World Editor) → *File → Open Level*.
 
-## O que mudou nesta versão (v9 — ruas que sumiam debaixo do nome)
+## O que mudou nesta versão (v10 — só o chão tem física + morro de verdade)
 
-O nome da rua é escrito **por cima** da faixa: cada letra cortava a máscara e a
-rua aparecia **partida** justo ali (era o que sobrava marcado em vermelho na
-planta). O fechamento morfológico subiu de 5 para **9 px** e a dilatação de
-apoio ao texto de 14 para **20 px**: a faixa é costurada por baixo do rótulo.
+**1) Física**: só o terreno colide. A v8/v9 punha `collisionType: "Visible Mesh"`
+no TSStatic único de casas/muros/postes — 102 mil triângulos viravam colisão e
+muro atravessando a rua bloqueava o carro. Agora o TSStatic vai com
+`collisionType: "None"`: atravessa visualmente nada, o chão (asfalto,
+calçada, terra, grama, rocha) continua sólido. E onde um muro/calçada/poste
+cairia em cima de outra via (348 segmentos na v9), ele agora não nasce; casa
+com canto dentro da pista recua ou desliza (54 casas da v9 tinham canto no
+asfalto de outra via).
 
-Efeito medido: **0 pontas soltas** (todas as 232 pontas de rua encostam em
-outra via), 49 cruzamentos, 116 vias / 12,0 km e 1.752 casas (as ruas novas
-abriram mais testada para construir).
+**2) Relevo**: as alturas reais do Alvorada agora são respeitadas de ponta a
+ponta — Av. Cardoso 770 m, Rua Florestal na casa 608 **808 m** (Street View
+808–811), topo do morro **858 m** (curvas de 800 m). Medido na v10:
+Cardoso 770,7 · spawn 808,2 · topo 857,9. Para isso:
+
+* a calibração usa a **cota da rua em frente à casa 608** (a v9 calibrava no
+  pino do Maps, a 143 m da rua, e o ruído do relevo empurrava o spawn para
+  815 m);
+* o ruído de encosta é amortecido a 10 % perto das vias (na v9 deslocava a
+  cota da rua em até ±4 m — o carve virava degrau);
+* o platô do clip reto (13,6 % do mapa achatado a 858 m na v9) acabou: teto
+  suave por tanh, 0,3 % de área plana na área do bairro;
+* o corte/aterro do carve trocou o "vizinho mais próximo" (que degrauava na
+  linha de Voronoi entre vias em cotas diferentes) por difusão suave, com
+  terraplenagem adaptativa: desnível de 10 m espalha o talo em 25 m (na v9
+  talde de >100 % = "muro de terra" ao lado da rua). Escarpas >90 % junto a
+  vias: 482 células → **12**;
+* o perfil das vias fecha a quina do cruzamento (média → suaviza → limita →
+  re-iguala → limita): rampa máxima **20,0 %** (v9: 31,6 %), p50 3,5 %,
+  p90 12,1 % — encosta real, sem degrau nem salto de nível;
+* casas com piso pela cota da frente do lote (a v9 usava o canto mais baixo;
+  na encosta a frente ficava até 3 m dentro do morro).
+
+**Mantido da v9 sem alteração**: `_weld_junctions()` (nó em cada vértice),
+`_stitch_tips()`, `_extend_through_mask()`, máscara de fechamento 9 px — as
+232 pontas continuam encostando (0 pontas soltas), 116 vias / 12,0 km, 49
+cruzamentos, 1.831 casas, 131 zonas de nome, GPS/minimapa intactos.
 
 ## v8 — becos fechados e colisão
 

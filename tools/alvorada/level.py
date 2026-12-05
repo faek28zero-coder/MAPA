@@ -231,8 +231,10 @@ def write_mission_group(root: Path, spawn: tuple[float, float, float],
             "shapeName": houses_shape,
             "scale": [1, 1, 1],
             "rotationMatrix": [1, 0, 0, 0, 1, 0, 0, 0, 1],
-            # colisão de verdade: sem isso o carro atravessa casa, muro e poste
-            "collisionType": "Visible Mesh",
+            # v10: NENHUM objeto tem física -- só o terreno (o chão) colide.
+            # A v8/v9 usava "Visible Mesh" aqui: 102 mil triângulos de
+            # trimesh viravam colisão, e muro/casa/poste bloqueavam o carro.
+            "collisionType": "None",
             "deferredMaterial": False,
             "allowPlayerStep": True,
         }])

@@ -17,6 +17,8 @@ acima da avenida, coerente com os 810 m das imagens de rua.
 """
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 from . import config as C
@@ -24,7 +26,7 @@ from .noise import fbm, ridged
 
 # altitude absoluta adotada para a Avenida Cardoso (datum local 0 m).
 # A Rua Florestal, nº 584/620, está a 808-811 m (altitude de câmera do
-# Street View); com esta base ela cai em ~810 m, como nas imagens.
+# Street View); com esta base a rua em frente à casa 608 cai em 808 m.
 AVE_ALTITUDE = 770.0
 
 
@@ -89,28 +91,41 @@ def valley_field(poly: np.ndarray, pin: tuple[float, float],
     return D, SD
 
 
-# perfil da encosta em metros acima da avenida, por distância ao eixo do vale
+# perfil da encosta em metros acima da avenida, por distância ao eixo do vale.
+# Convexo: suave junto ao vale e mais forte no meio da encosta -- é o que faz
+# as ruas que cruzam o morro medirem p50 ~4 % e p90 ~16 %, com teto de 20 %.
 PROFILE_D = np.array([0, 25, 50, 80, 120, 165, 215, 285, 380, 500, 650, 900, 1200], dtype=np.float32)
-PROFILE_H = np.array([0, 5, 10, 16, 24, 32, 40, 49, 57, 63, 67, 70, 71], dtype=np.float32)
+PROFILE_H = np.array([0, 2, 5, 9, 14, 20, 27, 36, 45, 52, 57, 61, 62], dtype=np.float32)
 DOWN = 0.60     # lado oposto ao morro sobe mais suave
 
 # morros que dão caráter local: (x, y, amplitude m, sigma_x, sigma_y)
 HILLS = [
-    (620.0, 620.0, 10.0, 300.0, 240.0),     # morro florestado a NE
-    (700.0, 60.0, 6.0, 260.0, 300.0),       # espigão a leste
+    (620.0, 620.0, 13.0, 300.0, 240.0),     # morro florestado a NE
+    (700.0, 60.0, 10.0, 260.0, 300.0),      # espigão a leste
     (-740.0, 520.0, 5.0, 280.0, 240.0),     # ombreira a noroeste
     (420.0, -560.0, 7.0, 320.0, 260.0),     # serra ao sul
 ]
 
 
-# alvo de cota no pino da casa 608, acima da avenida (Street View: 808-811 m)
-PIN_RISE = 40.0
+# cota-alvo da RUA em frente à casa 608, acima da avenida.
+# Street View na Florestal: 808-811 m -> rua a 808 m = Cardoso (770) + 38.
+PIN_RISE = 38.0
+
+# topo suave do morro: acima do joelho a altura se aproxima do teto por tanh.
+# O clip reto da v9 (h <= 88) achataba 13,6 % do mapa num platô de 858 m e
+# deixava escarpa na borda do platô -- exatamente o "degrau" que aparecia
+# onde a rua sobe o morro.
+CAP_KNEE = 74.0
+CAP_RANGE = 14.0                      # teto = CAP_KNEE + CAP_RANGE = 88 m
 
 # a encosta também sobe ao longo do vale: sem esse termo as ruas paralelas à
 # avenida (a própria Rua Florestal) ficariam planas como curva de nível -- e a
 # Florestal é morro.
 TILT = 0.35        # sobe para leste (o morro florestado do bairro)
 TILT_LEN = 600.0   # metros em que o fator varia por TILT
+# teto do exponente: sem ele o fator explodia no fundo do mapa a leste e a
+# meseta do teto do clip voltava (3,4 % do mapa achatado na v10-pre)
+TILT_CAP = 0.50
 _PROFILE_SCALE = 1.0
 
 
@@ -131,46 +146,114 @@ def tilt_factor(poly: np.ndarray, X, Y):
     """Fator de cota ao longo do vale: 1 no meio, cresce para leste.
 
     Multiplicativo (e exponencial) de propósito: somar uma rampa e cortar em
-    zero criava uma escarpa reta onde o corte acontecia.
+    zero criava uma escarpa reta onde o corte acontecia. O expoente tem teto
+    suave para o fundo de mapa a leste não explodir.
     """
-    return np.exp(-TILT * along(poly, X, Y) / TILT_LEN)
+    e = -TILT * along(poly, X, Y) / TILT_LEN
+    e = np.where(e > TILT_CAP, TILT_CAP + (e - TILT_CAP) * 0.25, e)
+    return np.exp(e)
 
 
-def calibrate(poly: np.ndarray, pin: tuple[float, float]) -> float:
-    """Ajusta a escala do perfil para a casa 608 ficar ``PIN_RISE`` m acima."""
+def _dist_to_poly(poly: np.ndarray, p: tuple[float, float]) -> float:
+    """Distância de um ponto à polilinha (mesma métrica do valley_field)."""
+    seg = np.diff(poly, axis=0)
+    L = np.hypot(seg[:, 0], seg[:, 1])
+    keep = L > 1e-6
+    seg, L = seg[keep], L[keep]
+    p0 = poly[:-1][keep]
+    ap = np.asarray(p, dtype=np.float64) - p0
+    t = np.clip((ap[:, 0] * seg[:, 0] + ap[:, 1] * seg[:, 1]) / (L * L), 0.0, 1.0)
+    proj = p0 + seg * t[:, None]
+    return float(np.min(np.hypot(proj[:, 0] - p[0], proj[:, 1] - p[1])))
+
+
+def _hills_at(p: tuple[float, float]) -> float:
+    h = 0.0
+    for cx, cy, amp, sx, sy in HILLS:
+        h += amp * math.exp(-(((p[0] - cx) / sx) ** 2 + ((p[1] - cy) / sy) ** 2))
+    return h
+
+
+def calibrate_street(poly: np.ndarray, pin: tuple[float, float],
+                     roads: list) -> tuple[float, np.ndarray]:
+    """Ajusta a escala do perfil para a **rua** em frente à casa 608 ficar
+    ``PIN_RISE`` m acima da avenida.
+
+    A v9 calibrava no pino do Maps -- que está a ~143 m da rua -- e o ruído do
+    relevo deslocava a cota da rua em ±4 m: o spawn nasceu a 815 m em vez dos
+    808-811 m do Street View. Aqui o alvo é o ponto da própria Rua Florestal
+    mais próximo do pino, e o ruído perto das vias é amortecido (ver
+    ``base_height``).
+    """
     global _PROFILE_SCALE
-    d = float(np.min(np.hypot(poly[:, 0] - pin[0], poly[:, 1] - pin[1])))
-    # nunca comprime a encosta num muro: a casa precisa de pelo menos ~190 m
-    # de barranco para subir os 40 m
-    h = float(np.interp(max(d, 190.0), PROFILE_D, PROFILE_H))
-    f = float(tilt_factor(poly, np.array(pin[0]), np.array(pin[1])))
-    _PROFILE_SCALE = max(0.2, PIN_RISE / max(h * f, 1e-6))
-    return d
+    flo = [r for r in roads if r.name == "Rua Florestal"] or list(roads)
+    best = None
+    for r in flo:
+        d = np.hypot(r.pts[:, 0] - pin[0], r.pts[:, 1] - pin[1])
+        i = int(np.argmin(d))
+        if best is None or d[i] < best[0]:
+            best = (float(d[i]), r, int(i))
+    d_rua, road, i = best
+    p = (float(road.pts[i, 0]), float(road.pts[i, 1]))
+    d_axis = _dist_to_poly(poly, p)
+    P = float(np.interp(d_axis, PROFILE_D, PROFILE_H)) * float(tilt_factor(poly, p[0], p[1]))
+    H = _hills_at(p)
+    _PROFILE_SCALE = max(0.2, (PIN_RISE - H) / max(P, 1e-6))
+    return d_rua, p
+
+
+def road_distance(roads: list) -> np.ndarray:
+    """Distância (m) de cada célula do mapa até a via mais próxima."""
+    from scipy.ndimage import distance_transform_edt
+
+    mask = np.zeros((C.RES, C.RES), dtype=bool)
+    half = C.WORLD / 2.0
+    for r in roads:
+        ix = np.clip(np.round((r.pts[:, 0] + half) / C.SQ).astype(int), 0, C.RES - 1)
+        iy = np.clip(np.round((r.pts[:, 1] + half) / C.SQ).astype(int), 0, C.RES - 1)
+        mask[iy, ix] = True
+    return distance_transform_edt(~mask, sampling=C.SQ)
 
 
 def base_height(X: np.ndarray, Y: np.ndarray, rng: np.random.Generator,
-                poly: np.ndarray, pin: tuple[float, float]) -> np.ndarray:
+                poly: np.ndarray, pin: tuple[float, float],
+                road_dist: np.ndarray | None = None) -> np.ndarray:
     D, SD = valley_field(poly, pin)
 
     g = np.interp(D, PROFILE_D, PROFILE_H) * _PROFILE_SCALE * tilt_factor(poly, X, Y)
+    # lado oposto ao morro (sem a casa 608) sobe menos
+    g = g * np.where(SD > 0, 1.0, DOWN)
 
     h = g.copy()
 
     for cx, cy, amp, sx, sy in HILLS:
         h = h + amp * np.exp(-(((X - cx) / sx) ** 2 + ((Y - cy) / sy) ** 2))
 
+    # rugosidade de encosta SÓ longe das ruas: perto delas o perfil manda.
+    # Na v9 o ruído deslocava a cota das ruas em até ±4 m e o corte/aterro do
+    # carve virava degrau na beira da pista.
+    if road_dist is None:
+        damp = 1.0
+    else:
+        damp = 0.10 + 0.90 * smoothstep(25.0, 70.0, road_dist)
+
     # espigões e grotas: a encosta ganha relevo de detalhe longe do vale
     t = np.clip(D / 600.0, 0.0, 1.0)
     spur = fbm(C.RES, rng, octaves=3, base_cell=240) - 0.5
-    h = h * (1.0 + 0.22 * spur * t)
-    h = h + (fbm(C.RES, rng, octaves=3, base_cell=300) - 0.5) * (2.0 + 4.0 * t)
-    h = h + (ridged(C.RES, rng, octaves=3, base_cell=520) - 0.55) * (2.5 + 7.0 * t)
+    h = h * (1.0 + 0.22 * spur * t * damp)
+    h = h + (fbm(C.RES, rng, octaves=3, base_cell=300) - 0.5) * (2.0 + 4.0 * t) * damp
+    h = h + (ridged(C.RES, rng, octaves=3, base_cell=520) - 0.55) * (2.5 + 7.0 * t) * damp
 
     # fundo de vale aplainado junto à avenida
     floor = 1.0 - smoothstep(0.0, 55.0, D)
     h = h * (1.0 - 0.9 * floor) + 0.9 * floor * 0.8
 
-    return np.clip(h, 0.0, min(C.MAX_HEIGHT - 20.0, 88.0))
+    # topo suave: acima do joelho o morro se aproxima do teto por tanh
+    # (assintota em CAP_KNEE + CAP_RANGE = 88 m, sem platô nem borda de clip)
+    over = h > CAP_KNEE
+    h = np.where(over, CAP_KNEE + CAP_RANGE * np.tanh((h - CAP_KNEE) / CAP_RANGE), h)
+
+    return np.clip(h, 0.0, min(C.MAX_HEIGHT - 20.0, CAP_KNEE + CAP_RANGE))
 
 
 def elevation_at(x: float, y: float, h: np.ndarray) -> float:

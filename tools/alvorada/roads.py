@@ -74,23 +74,40 @@ def compute_profiles(roads: list[Road], base: np.ndarray) -> None:
         z = _limit_grade(z, r.pts)
         r.z = z
 
-    # Consistência nos cruzamentos: pontos de ruas diferentes muito próximos
-    # compartilham a mesma altura.
+    # Consistência nos cruzamentos: ruas diferentes que passam pelo mesmo
+    # ponto compartilham a cota média. Depois da média (v9) a quina do
+    # cruzamento sobrevivia à suavização e o perfil chegava a 31 %: agora a
+    # sequência média -> suaviza -> LIMITA -> re-iguala -> suaviza curta ->
+    # limita fecha a quina sem soltar as cotas dos cruzamentos.
+    _junction_avg(roads)
+    for r in roads:
+        r.z = _smooth(r.z, window_m=22.0)
+    for r in roads:
+        r.z = _limit_grade(r.z, r.pts)
+    _junction_avg(roads)
+    for r in roads:
+        r.z = _smooth(r.z, window_m=7.0)
+    for r in roads:
+        r.z = _limit_grade(r.z, r.pts)
+
+
+def _junction_avg(roads: list[Road]) -> int:
+    """Cota média exata nos pontos compartilhados por vias diferentes."""
     buckets: dict[tuple[int, int], list[tuple[Road, int]]] = {}
     for r in roads:
         for i, (x, y) in enumerate(r.pts):
             buckets.setdefault((int(round(x)), int(round(y))), []).append((r, i))
-    for key, items in buckets.items():
+    n_fix = 0
+    for items in buckets.values():
         if len(items) < 2:
             continue
-        names = {id(r) for r, _ in items}
-        if len(names) < 2:
+        if len({id(r) for r, _ in items}) < 2:
             continue
         avg = float(np.mean([r.z[i] for r, i in items]))
         for r, i in items:
             r.z[i] = avg
-    for r in roads:
-        r.z = _smooth(r.z, window_m=22.0)
+            n_fix += 1
+    return n_fix
 
 
 # --------------------------------------------------------------------------
@@ -99,7 +116,7 @@ def compute_profiles(roads: list[Road], base: np.ndarray) -> None:
 def carve(base: np.ndarray, roads: list[Road], hw_pad: float = 2.2,
           blend_m: float = 11.0) -> tuple[np.ndarray, np.ndarray]:
     """Devolve (alturas finais, índices de material)."""
-    from scipy.ndimage import distance_transform_edt
+    from scipy.ndimage import distance_transform_edt, uniform_filter
 
     mask = np.zeros((C.RES, C.RES), dtype=bool)
     hw_grid = np.zeros((C.RES, C.RES), dtype=np.float32)
@@ -116,12 +133,32 @@ def carve(base: np.ndarray, roads: list[Road], hw_pad: float = 2.2,
         kind_grid[iy, ix] = 1 if r.kind == "praca" else 0
 
     dist, idx = distance_transform_edt(~mask, sampling=C.SQ, return_indices=True)
-    nearest_hw = hw_grid[idx[0], idx[1]]
-    nearest_z = z_grid[idx[0], idx[1]]
+
+    # campos suaves de cota e largura a partir das vias: as células das vias
+    # ficam FIXAS e o resto relaxa por difusão (Laplace). O vizinho mais
+    # próximo (v9) degrada na linha de Voronoi entre duas vias em cotas
+    # diferentes -- o "degrau de muro" no meio da rua -- e o Delaunay cria
+    # facetas nas junções. A difusão é suave por construção.
+    z_f = z_grid.copy()
+    hw_f = hw_grid.copy()
+    z_f[~mask] = z_grid[idx[0], idx[1]][~mask]
+    hw_f[~mask] = hw_grid[idx[0], idx[1]][~mask]
+    for _ in range(110):
+        zs = uniform_filter(z_f, size=5, mode="nearest")
+        hs = uniform_filter(hw_f, size=5, mode="nearest")
+        z_f[~mask] = zs[~mask]
+        hw_f[~mask] = hs[~mask]
+    nearest_z = z_f
+    nearest_hw = hw_f
     nearest_kind = kind_grid[idx[0], idx[1]]
 
     shoulder = blend_m
-    t = np.clip((dist - nearest_hw) / shoulder, 0.0, 1.0)
+    # terraplenagem adaptativa: onde a via está funda (corte/aterro grande),
+    # o talo se espalha em vez de virar parede (a v9 usava faixa fixa de
+    # 11 m -- desnível de 10 m virava talude de >100 %, um "muro de terra")
+    dz = np.abs(base - nearest_z)
+    shoulder_eff = np.maximum(shoulder, 2.5 * dz)
+    t = np.clip((dist - nearest_hw) / shoulder_eff, 0.0, 1.0)
     w = t * t * (3.0 - 2.0 * t)             # 0 na rua, 1 fora
     heights = base * w + nearest_z * (1.0 - w)
 

@@ -92,6 +92,7 @@ class Builder:
         self.houses: list[dict] = []
         self.trees: list[tuple[float, float]] = []
         self.casa: tuple[float, float, float] | None = None
+        self.skipped = {"muro": 0, "poste": 0, "casa": 0}
 
     def ground(self, x: float, y: float) -> float:
         return elevation_at(x, y, self.h)
@@ -107,8 +108,12 @@ class Builder:
         zs = [self.ground(*_p((cx, cy), u, v, su * hw, sv * hd, 0)[:2])
               for su in (-1, 1) for sv in (-1, 1)]
         zmin = min(zs)
-        base = zmin - 3.4
-        top = zmin + 2.9 * floors + 0.35
+        # piso pela FRENTE do lote (lado da rua, sv = -1): a casa acompanha a
+        # cota da rua/calçada. A v9 usava o canto mais BAIXO como referência
+        # -- na encosta a frente ficava até 3 m dentro do morro.
+        z_front = 0.5 * (zs[0] + zs[2])
+        base = zmin - 0.6
+        top = z_front + 2.9 * floors + 0.35
 
         fl = _p((cx, cy), u, v, -hw, -hd, 0.0)
         fr = _p((cx, cy), u, v, hw, -hd, 0.0)
@@ -127,10 +132,10 @@ class Builder:
 
         # esquadrias na fachada (só perto do ponto de spawn — LOD)
         if detail:
-            self._opening((cx, cy), u, v, hw, hd, 0.0, 0.95, 2.10, zmin, "casa_esquadria")
+            self._opening((cx, cy), u, v, hw, hd, 0.0, 0.95, 2.10, z_front, "casa_esquadria")
             for su in (-0.32, 0.32):
                 self._opening((cx, cy), u, v, hw, hd, su * w, 0.85, 0.95,
-                              zmin + 1.30, "casa_esquadria")
+                              z_front + 1.30, "casa_esquadria")
 
         if flat_roof:
             mat = "casa_laje"
@@ -202,10 +207,16 @@ class Builder:
 
     # ------------------------------------------------------- mobiliário urbano
     def street_furniture(self, roads: list[Road], centre: tuple[float, float],
-                         radius: float = 650.0, step: float = 4.0) -> None:
-        """Guia + calçada, muro de lote e postes nas ruas perto do spawn."""
+                         radius: float = 650.0, step: float = 4.0,
+                         gap_fn=None) -> None:
+        """Guia + calçada, muro de lote e postes nas ruas perto do spawn.
+
+        ``gap_fn(x, y, own)`` devolve a folga até o asfalto de OUTRA via: onde
+        outro trecho de rua cruza, o muro/poste/calçada NÃO nasce (na v9 o muro
+        atravessava a rua vizinha -- 348 segmentos caíam dentro de outra via).
+        """
         cx0, cy0 = centre
-        for road in roads:
+        for own, road in enumerate(roads):
             if road.kind in ("rodovia", "praca"):
                 continue
             seg = np.hypot(*np.diff(road.pts, axis=0).T)
@@ -228,12 +239,18 @@ class Builder:
                 def at(p, n, d, z):
                     return (p[0] + n[0] * d, p[1] + n[1] * d, z)
 
+                def blocked(x: float, y: float) -> bool:
+                    return gap_fn is not None and gap_fn(x, y, own) < 0.8
+
                 for side, tag in ((1.0, 0), (-1.0, 1)):
                     nn0 = (n0[0] * side, n0[1] * side)
                     nn1 = (n1[0] * side, n1[1] * side)
                     # meio-fio: face vertical de 13 cm olhando para a rua
                     a0 = at(p0, nn0, hw + 0.05, z0)
                     a1 = at(p1, nn1, hw + 0.05, z1)
+                    edge_mid = ((a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2)
+                    if blocked(*edge_mid):
+                        continue
                     _quad_out(self.mesh, "guia", a0, a1,
                               (a1[0], a1[1], z1 + 0.14), (a0[0], a0[1], z0 + 0.14),
                               (-nn0[0], -nn0[1], 0.0))
@@ -247,6 +264,10 @@ class Builder:
                         continue
                     w0 = at(p0, nn0, hw + 1.62, 0.0)
                     w1 = at(p1, nn1, hw + 1.62, 0.0)
+                    wall_mid = ((w0[0] + w1[0]) / 2, (w0[1] + w1[1]) / 2)
+                    if blocked(*wall_mid):
+                        self.skipped["muro"] += 1
+                        continue
                     g0 = self.ground(w0[0], w0[1]) - 0.30
                     g1 = self.ground(w1[0], w1[1]) - 0.30
                     hgt = 2.0
@@ -269,8 +290,12 @@ class Builder:
                 # poste de 36 em 36 m, alternando os lados
                 if int(s) % 36 < step:
                     side = 1.0 if (int(s) // 36) % 2 == 0 else -1.0
-                    self.pole(p0[0] + n0[0] * side * (hw + 1.15),
-                              p0[1] + n0[1] * side * (hw + 1.15), 7.4)
+                    lx = p0[0] + n0[0] * side * (hw + 1.15)
+                    ly = p0[1] + n0[1] * side * (hw + 1.15)
+                    if blocked(lx, ly):
+                        self.skipped["poste"] += 1
+                    else:
+                        self.pole(lx, ly, 7.4)
                 s += step
 
     def pole(self, x: float, y: float, h: float) -> None:
@@ -289,12 +314,43 @@ class Builder:
                   (x + 0.05, y + 0.65, z + h - 0.35), (x - 0.05, y + 0.65, z + h - 0.35),
                   (0.0, 0.0, 1.0))
 
+    def _lot_clear(self, px: float, py: float, ang: float, w: float, d: float,
+                   idx: "RoadIndex") -> bool:
+        """Nenhum canto da casa pode cair na pista de NENHUMA via."""
+        u = (math.cos(ang), math.sin(ang))
+        v = (-math.sin(ang), math.cos(ang))
+        for su in (-1, 1):
+            for sv in (-1, 1):
+                cx = px + u[0] * su * w / 2 + v[0] * sv * d / 2
+                cy = py + u[1] * su * w / 2 + v[1] * sv * d / 2
+                if idx.clearance(cx, cy) < 0.8:
+                    return False
+        return True
+
     # ------------------------------------------------------------------ rede
     def run(self, roads: list[Road], casa: tuple[float, float, float],
             total_cap: int = 5600, trees: int = 2600) -> None:
         idx = RoadIndex(roads)
         cell = 10.0
         placed: dict[tuple[int, int], list[tuple[float, float]]] = {}
+
+        # folga até o asfalto de OUTRA via (KD-tree dos eixos amostrados)
+        from scipy.spatial import cKDTree
+
+        all_pts = np.concatenate([r.pts for r in roads])
+        all_id = np.concatenate([np.full(len(r.pts), k) for k, r in enumerate(roads)])
+        hws = np.array([r.half_width for r in roads])
+        tree = cKDTree(all_pts)
+
+        def gap_fn(x: float, y: float, own: int) -> float:
+            d, kk = tree.query((x, y), k=4)
+            best = 1e9
+            for dd, j in zip(np.atleast_1d(d), np.atleast_1d(kk)):
+                o = int(all_id[j])
+                if o == own:
+                    continue
+                best = min(best, float(dd) - hws[o])
+            return best
 
         def far_from_house(x: float, y: float, gap: float = 5.6) -> bool:
             cx, cy = int(x // cell), int(y // cell)
@@ -336,15 +392,30 @@ class Builder:
                 for side in (-1.0, 1.0):
                     w = float(self.rng.uniform(5.0, 7.6))
                     dd = float(self.rng.uniform(7.0, 11.0))
-                    # recuo medido do eixo da via: guia + calcada + muro + fundo do lote
-                    off = road.half_width + 1.8 + dd / 2.0 + float(self.rng.uniform(0.2, 1.6))
-                    px = p[0] + n[0] * off * side
-                    py = p[1] + n[1] * off * side
-                    if idx.clearance(px, py) < 0.6:
-                        continue
-                    if not far_from_house(px, py):
-                        continue
-                    if (px - hx) ** 2 + (py - hy) ** 2 < 13 ** 2:
+                    base_off = road.half_width + 1.8 + dd / 2.0 + float(self.rng.uniform(0.2, 1.6))
+                    # recuo medido do eixo da via; se algum canto cair na pista
+                    # de outra via, a casa recua (ou desliza ao longo da rua)
+                    # em vez de nascer no asfalto
+                    px = py = 0.0
+                    rot = 0.0
+                    ok = False
+                    for extra_off, lat in ((0.0, 0.0), (1.7, 0.0), (3.4, 0.0), (5.2, 0.0),
+                                           (0.0, 7.0), (0.0, -7.0),
+                                           (1.7, 7.0), (1.7, -7.0)):
+                        s2 = max(6.0, min(s_total - 6.0, s + lat))
+                        p2, t2 = _point_at(road, s2)
+                        n2 = (-t2[1], t2[0])
+                        off = base_off + extra_off
+                        px = p2[0] + n2[0] * off * side
+                        py = p2[1] + n2[1] * off * side
+                        rot = math.atan2(t2[1], t2[0]) + (0.0 if side > 0 else math.pi)
+                        if (self._lot_clear(px, py, rot, w, dd, idx)
+                                and far_from_house(px, py)
+                                and (px - hx) ** 2 + (py - hy) ** 2 >= 13 ** 2):
+                            ok = True
+                            break
+                    if not ok:
+                        self.skipped["casa"] += 1
                         continue
                     ix = int(np.clip((px + C.WORLD / 2) / C.SQ, 0, C.RES - 1))
                     iy = int(np.clip((py + C.WORLD / 2) / C.SQ, 0, C.RES - 1))
@@ -353,7 +424,6 @@ class Builder:
                     wall_mat = WALL_MATS[int(self.rng.integers(0, len(WALL_MATS)))][0]
                     floors = 1 if self.rng.random() < 0.45 else 2
                     flat = self.rng.random() < 0.5
-                    rot = math.atan2(tan[1], tan[0]) + (0.0 if side > 0 else math.pi)
                     near = (px - hx) ** 2 + (py - hy) ** 2 < 520 ** 2
                     self.house(px, py, rot, w, dd, floors, wall_mat, flat, detail=near)
                     add(px, py)
@@ -364,7 +434,7 @@ class Builder:
                     break
 
         # calçada, muro e poste perto do spawn (detalhe onde o jogador anda)
-        self.street_furniture(roads, (hx, hy), radius=650.0)
+        self.street_furniture(roads, (hx, hy), radius=650.0, gap_fn=gap_fn)
 
         tries = 0
         while len(self.trees) < trees and tries < 260000:

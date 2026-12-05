@@ -28,13 +28,14 @@ def build(out_root: Path, size: int = 1024, zip_it: bool = True) -> dict:
     print(f"    {len(road_list)} trechos, "
           f"{sum(r.length for r in road_list) / 1000:.1f} km de vias")
 
-    print("2/7 relevo base (encosta calibrada)...")
+    print("2/7 relevo base (encosta calibrada pela rua da casa 608)...")
     X, Y = terrain.coords()
     ax, pino = layout.axis_from(road_list), layout.pin()
-    d_pin = terrain.calibrate(ax, pino)
-    print(f"    pino da casa 608 a {d_pin:.0f} m do eixo do vale "
-          f"(+{terrain.PIN_RISE:.0f} m de cota)")
-    base = terrain.base_height(X, Y, rng, ax, pino)
+    d_rua, p_rua = terrain.calibrate_street(ax, pino, road_list)
+    print(f"    rua em frente à casa 608 ({p_rua[0]:.0f},{p_rua[1]:.0f}), a {d_rua:.0f} m "
+          f"do pino do Maps -> cota-alvo {terrain.AVE_ALTITUDE + terrain.PIN_RISE:.0f} m")
+    road_dist = terrain.road_distance(road_list)
+    base = terrain.base_height(X, Y, rng, ax, pino, road_dist=road_dist)
     compute_profiles(road_list, base)
 
     print("3/7 corte do terreno (ruas, cal\u00e7adas, encostas)...")
@@ -113,8 +114,17 @@ def build(out_root: Path, size: int = 1024, zip_it: bool = True) -> dict:
                     z.write(f, f.relative_to(out_root))
         print(f"    -> {zpath} ({zpath.stat().st_size / 1e6:.1f} MB)")
 
+    gmax = 0.0
+    for r in road_list:
+        seg = np.hypot(*np.diff(r.pts, axis=0).T)
+        gmax = max(gmax, float(np.max(np.abs(np.diff(r.z)) / np.maximum(seg, 1e-6))))
+    mesa = float(np.mean(heights >= heights.max() - 0.25))
+
     stats = {
         "casas": len(builder.houses),
+        "casas_candidatas_descartadas": builder.skipped["casa"],
+        "muros_fora_da_via": builder.skipped["muro"],
+        "postes_fora_da_via": builder.skipped["poste"],
         "arvores": len(builder.trees),
         "ruas": len(road_list),
         "decal_roads": len(decal_items),
@@ -124,6 +134,9 @@ def build(out_root: Path, size: int = 1024, zip_it: bool = True) -> dict:
         "altura_min": float(heights.min()),
         "altura_max": float(heights.max()),
         "altitude_avenida_m": terrain.AVE_ALTITUDE,
+        "altitude_spawn_m": round(terrain.AVE_ALTITUDE + float(layout.spawn(road_list)[2] - 1.7), 1),
+        "rampa_max_pct": round(100 * gmax, 1),
+        "plato_no_topo_pct": round(100 * mesa, 2),
         "altitude_topo_m": round(terrain.AVE_ALTITUDE + float(heights.max()), 1),
     }
     print(json.dumps(stats, indent=2, ensure_ascii=False))

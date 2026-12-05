@@ -1,95 +1,55 @@
-ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 9
+ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 10
 =======================================================================
 
 ARQUIVO: Alvorada_Sabara_MG.zip  (NÃO descompacte — o jogo lê o .zip)
 
+O QUE MUDOU NA VERSÃO 10
+------------------------
+- FÍSICA SÓ NO CHÃO: a v8 tinha colocado colisão "Visible Mesh" em casas,
+  muros e postes — e muro atravessando a rua travava o carro. Agora o único
+  objeto com física é o TERRENO (asfalto, calçada, terra, grama, rocha).
+  Nenhuma casa, muro, poste ou árvore colide; nada bloqueia a pista. E os
+  muros/calçadas/postes que cairiam em cima de outra via (348 trechos na v9)
+  simplesmente não nascem mais; casa com canto dentro da pista recua.
+- MORRO DE VERDADE COM AS COTAS REAIS: Av. Cardoso de Menezes 770 m (medido
+  770,7) -> Rua Florestal em frente à casa nº 608 808 m (medido 808,2;
+  Street View 808-811) -> topo do morro florestado 858 m (medido 857,9).
+  Na v9 o spawn nascia a 815 m e 13,6 % do mapa virava platô achatado de
+  858 m. Agora:
+  * a calibração usa a cota da RUA em frente à casa 608 (não o pino do Maps);
+  * o ruído do relevo não mais desloca a cota das ruas (era até ±4 m);
+  * o platô acabou (0,3 % de área plana na área do bairro);
+  * o corte/aterro espalha o talo conforme o desnível (talo de >100 % virava
+    um "muro de terra" ao lado da rua; escarpas junto a vias: 482 -> 12
+    células);
+  * rampa máxima nas vias: 20,0 % (na v9 chegava a 31,6 %) — ladeira de
+    encosta de verdade, sem degrau nem salto de nível;
+  * casas ficam na cota da frente do lote (não flutuam nem afundam).
+
 O QUE MUDOU NA VERSÃO 9
 -----------------------
-- RUAS QUE SUMIAM DEBAIXO DO NOME: o rotulo do Google e escrito por cima da
-  faixa e cada letra cortava a via no tracado -- era o que aparecia partido no
-  mapa (os pontos que o usuario marcou em vermelho). O fechamento da mascara
-  subiu para 9 px e a area de apoio do texto para 20 px: a rua passa por baixo
-  do rotulo. Resultado: NENHUMA ponta solta (232 de 232 encostam em outra via),
-  116 vias / 12,0 km, 49 cruzamentos e 1.752 casas.
+- RUAS QUE SUMIAM DEBAIXO DO NOME: o rótulo do Google é escrito por cima da
+  faixa e cada letra cortava a via no traçado. O fechamento da máscara subiu
+  para 9 px e a área de apoio do texto para 20 px: a rua passa por baixo do
+  rótulo. Resultado: NENHUMA ponta solta (232 de 232 encostam em outra via),
+  116 vias / 12,0 km, 49 cruzamentos.
 
 O QUE MUDOU NA VERSÃO 8
 -----------------------
-- BECOS SEM SAIDA QUE NAO EXISTEM NO MAPA: onde a vetorizacao parava (rotulo ou
-  moldura), a rua terminava no meio do quarteirao. Agora o tracado consulta a
-  imagem de referencia e continua a rua enquanto houver rua a frente: pontas
-  soltas caíram de 22 para 3 (de 304 pontas) e a malha passou a 152 vias /
-  12,0 km.
-- COLISAO: casas, muros e postes agora tem colisao de verdade
-  (collisionType "Visible Mesh") -- da para bater e parar, nao atravessa mais.
+- BECOS SEM SAÍDA QUE NÃO EXISTEM NO MAPA: o traçado consulta a imagem de
+  referência e continua a rua enquanto houver rua à frente: pontas soltas
+  caíram de 22 para 3 (de 304 pontas).
 
 O QUE MUDOU NA VERSÃO 7
 -----------------------
-- CRUZAMENTOS SOLDADOS: o jogo so liga duas vias quando o no de uma cai
-  exatamente em cima do no da outra. Agora toda ponta de rua e puxada para o
-  ponto exato da via vizinha e esse ponto vira vertice dela, e o decal recebe um
-  no em cada vertice. Resultado medido: 228 de 258 pontas de decal ficam a
-  menos de 0,2 m do no de outra via (antes eram 3-8 m de folga, o que aparecia
-  como rua cortada no mapa do M).
-- Para conferir no jogo: F11 (World Editor) -> Decal Road: as vias devem
-  encostar umas nas outras; no mapa (M) a malha deve aparecer continua.
+- CRUZAMENTOS SOLDADOS: toda ponta de rua é puxada para o ponto exato da via
+  vizinha e esse ponto vira vértice dela; o decal recebe um nó em cada
+  vértice — é disso que sai o grafo de navegação (GPS) do jogo.
 
-O QUE MUDOU NA VERSÃO 6
------------------------
-- NORTE PARA CIMA: o mapa era girado 26 graus para deixar a avenida na
-  horizontal, e por isso o bairro saia diferente do print de referencia. Agora
-  nao tem rotacao: o mundo e o print, 1:1 (1 px = 0,70 m).
-- O MAPA DO JOGO (GPS/minimapa/menu) agora usa a PROPRIA CAPTURA do Google
-  Maps, reprojetada no mundo e recortada na area capturada -- o desenho fica
-  identico ao de referencia, com as ruas dirigiveis por cima. Fora da area
-  capturada continua o relevo modelado.
-- 116 vias / 12,0 km, 1.579 casas, 90 zonas de nome.
-
-O QUE MUDOU NA VERSÃO 5
------------------------
-- BAIRRO INTEIRO: o traçado foi refeito sobre a captura limpa do Google Maps
-  (a mesma região, sem os rótulos em cima das ruas e enquadrando o bairro
-  todo). Agora são 134 vias / 11,0 km, 69 cruzamentos e 1.608 casas -- o
-  desenho bate com o print rua por rua, inclusive as ruas estreitas que antes
-  ficavam de fora.
-- Nomes conferidos na captura nova: R. Cel. Vargas, R. Frei Leopoldo,
-  R. Glória, R. Penha, R. Tereza Cristina, R. Baldim, MG-05, Av. Cardoso de
-  Menezes, R. Florestal, R. Jaboticatubas, R. Elói Mendes, R. Faria Pereira,
-  Av. Amália, R. Açucena, R. Ibirité, R. Campanhã, R. Glicério Alves Pinto,
-  R. Carlos Chagas, R. Nanã Kubitscheck Soares.
-- Cotas: Av. Cardoso 770 m -> casa nº 608 / spawn ~808 m -> topo 858 m.
-
-O QUE MUDOU NA VERSÃO 4
------------------------
-- CONEXAO DAS RUAS FECHADA: onde o rotulo do Google Maps cobria a esquina, a
-  rua terminava 10-35 m antes do cruzamento (era o "faltando conexao de ruas"
-  da planta). Agora a ponta que passa da outra via e recortada no cruzamento,
-  vao de ate 45 m vira travessa e um passe final liga qualquer ponta a menos de
-  35 m de outra rua: 63 vias, 28 cruzamentos (eram 15) e 90 % das pontas
-  encostando em outra via (era 64 %).
-- 1.348 casas no lugar de 1.318.
-
-O QUE MUDOU NA VERSÃO 3
------------------------
-- TRACADO REFEITO, agora norte para cima e na escala certa (0,70 m por pixel):
-  o traçado antigo vinha da captura girada e com escala chutada -- era por isso
-  que "as ruas estavam mais perto de erradas do que de certas".
-- As ruas foram lidas da captura JUNTO COM OS NOMES: os 27 rótulos do mapa
-  foram localizados e cada trecho recebeu o nome da rua onde ele está
-  (Av. Cardoso de Menezes, Rua Florestal, Av. Amália, R. Elói Mendes,
-  R. Baldim, R. Carlos Chagas, R. Jaboticatubas, R. Faria Pereira, R. Campanhã,
-  R. Guaraçiaba, Rodovia MG-05, R. Ibirité...).
-- Malha CONECTADA: 56 fragmentos viraram 63 vias contínuas, com 28 cruzamentos
-  reais (as pontas que sobram são becos sem saída do próprio bairro).
-- A RUA FLORESTAL VIROU MORRO DE VERDADE: o relevo ganhou a rampa longitudinal
-  do bairro (sobe para leste, na direção do morro florestado). Antes ela saía
-  plana, como curva de nível -- dava 0,3 % de rampa, o que não é ladeira.
-  Agora a Florestal sobe de 800 m a 805 m no trecho principal, com ~27 m de
-  variação entre a grota e a crista, e as rampas das ruas ficam em mediana 4 %,
-  p90 16 %, máximo 20 %.
-- GPS/MINIMAPA: a imagem do mapa é desenhada do próprio build (ruas, casas e
-  relevo), norte para cima, e toda rua é DecalRoad dirigível -- é isso que faz
-  a rota aparecer no app de navegação e no mapa do carro.
-- Cotas: Av. Cardoso 770 m -> casa nº 608 ~810 m -> topo do morro 858 m.
+O QUE MUDOU NA VERSÃO 5/6
+-------------------------
+- BAIRRO INTEIRO sobre a captura limpa do Google Maps, norte para cima,
+  0,70 m/px, e o mapa do jogo (GPS/minimapa/menu) usa a própria captura.
 
 COMO INSTALAR (Windows)
 -----------------------
@@ -104,8 +64,6 @@ COMO INSTALAR (Windows)
    Caminho completo, exemplo:
        C:\Users\SEU_USUARIO\AppData\Local\BeamNG.drive\0.36\mods\
 
-   (Se a pasta "mods" não existir, crie com esse nome exato.)
-
 2. Copie Alvorada_Sabara_MG.zip para dentro dela, sem extrair.
    Se já existe um zip antigo do mesmo mapa, APAGUE antes — dois zips com o
    mesmo level fazem o jogo carregar a versão velha.
@@ -116,25 +74,24 @@ COMO INSTALAR (Windows)
    esquerdo)  →  escolha "Alvorada (Sabará / MG) — traçado real".
    Se não aparecer, abra o Mod Manager, ative o mod e volte ao seletor de mapa.
 
-5. O carro nasce na Rua Florestal, em frente à casa nº 608 (a leste). Dali a
-   rua desce o morro em curva até a Avenida Cardoso de Menezes, no fundo do
-   vale — e de lá dá para explorar as 44 ruas do bairro.
+5. O carro nasce na Rua Florestal, em frente à casa nº 608 (a leste), a
+   808 m de altitude. Dali a rua desce o morro em curva até a Avenida Cardoso
+   de Menezes, no fundo do vale (770 m).
 
    Atalhos úteis:  F11 = World Editor ·  Ctrl+C = trocar de carro
                     Insert = câmera livre ·  Ctrl+L = recarrega o Lua
 
 
-COMO TESTAR O GPS
------------------
-1. Com o carro no chão, aperte ESC → apps → ative o "Navigation" (ou use o
-   GPS do próprio painel do carro).
-2. No mapa (ESC → Mapa, ou o minimapa no canto), as ruas devem aparecer como
-   linhas sobre a imagem do bairro.
-3. Marque um destino qualquer no app de navegação: ele deve traçar rota pelas
-   ruas — se a rota for "linha reta atravessando casas", o grafo não pegou, e
-   aí me avise (é sinal de que algum DecalRoad não ligou).
-4. Truque para conferir a malha: F11 (World Editor) → "Decal Road" na barra —
-   todas as vias devem estar selecionáveis como estrada de AI (drivability > 0).
+COMO TESTAR A V10 (3 verificações rápidas)
+------------------------------------------
+1. FÍSICA: escale um muro ou bata de frente numa casa — o carro ATRAVESSA
+   (é visual, não tem colisão). O chão continua sólido: o carro roda, derrapa
+   e bate no terreno normalmente. Nenhum muro no meio da rua trava o carro.
+2. MORRO: desça a Rua Florestal do spawn até a Av. Cardoso — ladeira contínua
+   em curva, sem degrau, sem muro de terra, sem salto de nível. No GPS do jogo
+   a rota acompanha a descida.
+3. PLANTÕES: no mapa (M) ou andando a leste do bairro, o morro florestado sobe
+   até ~858 m sem virar mesa.
 
 
 O QUE TEM NO MAPA
@@ -142,24 +99,26 @@ O QUE TEM NO MAPA
 - 2048 x 2048 m, 2048 x 2048 amostras de terreno (célula de 1 m)
 - 116 vias / 12,0 km — malha vetorizada da captura limpa do Google Maps (ruas
   reais do bairro Alvorada), norte para cima, 0,70 m/px, costurada em rede
-  conexa (69 cruzamentos; o bairro inteiro, 1.360 x 920 m)
-- Altimetria: 770 m na Av. Cardoso de Menezes -> ~810 m na casa nº 608 ->
-  858 m no topo do morro (desnível de 88 m; rampas p50 4 %, p90 16 %)
-- 1.752 casas, muros, calçadas, postes e 2.600 árvores
-- Ponto de spawn: Rua Florestal, junto à casa nº 608
+  conexa (49 cruzamentos com nó compartilhado; 0 pontas soltas)
+- Altimetria: 770 m na Av. Cardoso de Menezes -> 808 m na casa nº 608 ->
+  858 m no topo do morro (desnível de 88 m; rampas p50 3,5 %, p90 12 %,
+  máximo 20 %)
+- 1.831 casas, muros, calçadas, postes e 2.600 árvores — todos SEM física
+- Ponto de spawn: Rua Florestal, junto à casa nº 608 (808 m)
 
 
 OBSERVAÇÕES HONESTAS
 --------------------
 - Casas, muros e postes são malha estática SEM colisão: dá para atravessar.
-  O chão (asfalto, calçada, terra, grama, rocha) tem colisão e grip normais.
+  É de propósito (assim foi pedido). O chão (asfalto, calçada, terra, grama,
+  rocha) tem colisão e grip normais.
 - As cotas foram calibradas por âncoras reais (altitude de câmera do Street
   View na Rua Florestal = 808-811 m; curvas de 800 m do mapa de relevo); a
   forma fina da encosta entre as âncoras é modelada, não é DEM.
 - O traçado tem erro de ±10 % e os nomes de rua são parciais.
 - O mapa não foi testado dentro do jogo por quem gerou; se algo aparecer
-  estranho (casa flutuando, muro cortando rua, spawn fora do lugar), avise
-  dizendo o nome da rua / o ponto do mapa.
+  estranho (casa flutuando, degrau numa rua, spawn errado), avise dizendo o
+  nome da rua / o ponto do mapa.
 
 
 CONTEÚDO DA PASTA
