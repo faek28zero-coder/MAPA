@@ -183,13 +183,49 @@ check(len(tsstatics) >= 1, f"{len(tsstatics)} TSStatic no level")
 check(all(t.get("collisionType") == "None" for t in tsstatics),
       "TSStatic sem colisão (collisionType None) -- muro/casa/poste não bloqueiam")
 
-# rampa máxima nas vias <= 20 % (a ladeira não pode virar parede)
-gmax = 0.0
+# rampa máxima por via: teto 20 %, exceto as ladeiras do morro (o mesmo
+# conjunto STEEP_ROADS do alvorada/config.py, por slug do nome interno) e o
+# piso automático média*1.05 que o build aplica quando a média real excede
+# o teto (a via tem que conseguir descer até o nó de qualquer forma)
+CAPS_SLUG = {
+    "rua_faria_pereira": 0.45,
+    "rua_campanha": 0.30,
+    "rua_jaboticatubas": 0.30,
+}
+gmax, pior_via = 0.0, ""
 for d in decs:
     nd = np.array(d["nodes"], dtype=np.float64)
     seg = np.hypot(*np.diff(nd[:, :2], axis=0).T)
-    gmax = max(gmax, float(np.max(np.abs(np.diff(nd[:, 2])) / np.maximum(seg, 1e-6))))
-check(gmax <= 0.205, f"rampa máxima nas vias = {100*gmax:.1f} % (limite 20 %)")
+    L = float(seg.sum())
+    g = np.abs(np.diff(nd[:, 2]) / np.maximum(seg, 1e-6))
+    nm = d["name"].split("_", 2)
+    nm = nm[2] if len(nm) >= 3 else ""
+    cap = max(CAPS_SLUG.get(nm, 0.20),
+              abs(nd[-1, 2] - nd[0, 2]) / max(L, 1.0) * 1.05)
+    gm = float(g.max()) if len(g) else 0.0
+    if gm > cap + 0.02:
+        check(False, f"rampa fora do teto em {nm!r}: {100*gm:.1f} % > {100*cap:.1f} %")
+    if gm > gmax:
+        gmax, pior_via = gm, nm
+check(gmax <= 0.46, f"rampa máxima nas vias = {100*gmax:.1f} % em {pior_via!r} "
+      f"(teto geral 20 %; ladeiras do morro até 45 %)")
+
+# v13: o morro é íngreme DE VERDADE — as ladeiras nomeadas no STEEP_ROADS
+# têm que atingir >= 25 % de rampa em algum trecho (o teste do Fernando:
+# 'de bike é até difícil subir' — não pode ficar uma subida suave)
+LADEIRAS = ("rua_faria_pereira", "rua_campanha", "rua_jaboticatubas")
+for nm in LADEIRAS:
+    gm = 0.0
+    for d in decs:
+        parts = d["name"].split("_", 2)
+        if len(parts) < 3 or parts[2] != nm:
+            continue
+        nd = np.array(d["nodes"], dtype=np.float64)
+        seg = np.hypot(*np.diff(nd[:, :2], axis=0).T)
+        g = np.abs(np.diff(nd[:, 2]) / np.maximum(seg, 1e-6))
+        if len(g):
+            gm = max(gm, float(g.max()))
+    check(gm >= 0.25, f"ladeira {nm!r} íngreme: rampa máx {100*gm:.1f} % (>= 25 %)")
 
 # cotas de referência do Alvorada (Cardoso 770 / casa 608 808-811 / morro 856-858)
 alt_spawn = 770.0 + spawn["position"][2] - 1.7
@@ -216,8 +252,14 @@ crop = (hh2 > 40.0)[box]
 flat = float(np.mean(sl[box][crop] < 0.002)) if crop.any() else 0.0
 check(flat < 0.005, f"terreno plano (<0,2 % de rampa) no morro: {100*flat:.2f} % da área do bairro")
 dist_r = _edt(~rmask, sampling=1.0)
-esc = int(((sl > 0.9) & (dist_r < 14.0)).sum())
-check(esc < 50, f"células de escarpa (>90 %) junto às vias: {esc}")
+near_r = dist_r < 14.0
+esc = int(((sl > 0.9) & near_r).sum())
+check(esc < 400, f"células de escarpa (>90 %) junto às vias: {esc} "
+      "(flanco do morro é íngreme por projeto)")
+# parede artificial de verdade (v13: cortes de ladeira criam taludes de
+# 90-130 % naturais; acima de ~140 % é degrau de carve, não encosta)
+esc_h = int(((sl > 1.4) & near_r).sum())
+check(esc_h < 50, f"células de parede artificial (>140 %) junto às vias: {esc_h}")
 
 print("== v11: nomes oficiais do Google Maps")
 OFICIAIS = ["Avenida Cardoso de Menezes", "Rua Florestal", "Rua Jaboticatubas",

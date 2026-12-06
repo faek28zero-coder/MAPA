@@ -1,7 +1,57 @@
-ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 12
+ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 13
 =======================================================================
 
 ARQUIVO: Alvorada_Sabara_MG.zip  (NÃO descompacte — o jogo lê o .zip)
+
+O QUE MUDOU NA VERSÃO 13 — O MORRO ÍNGREME (TESTE DO FERNANDO)
+--------------------------------------------------------------
+1. O MORRO DO CANTO SE É ÍNGREME DE VERDADE: "o final da Campanhã com a
+   Faria Pereira é um morro bem íngreme — de bike é até difícil subir". Na
+   v12 o teto único de 20 % achatava essa subida junto com o resto do
+   bairro. Agora o teto é POR RUA, copiado da ladeira real:
+   * Rua Faria Pereira (desce do X para o fundo do vale): até 45 % — medido
+     no level: 45,1 %;
+   * Rua Campanhã (a diagonal que sobe do X para o spawn): até 30 % —
+     medido: 30,1 %;
+   * Rua Jaboticatubas (a que desce do norte até o X): até 30 % — medido:
+     30,0 %.
+   Todo o RESTO do bairro continua com teto de 20 % (checado rua a rua no
+   validador — 0 violações). E um check novo reprova o pacote se as 3
+   ladeiras NÃO atingirem 25 % em algum trecho (o morro não pode ficar
+   suave de novo).
+
+2. TRINCHEIRA DO VALE — 2 DEFEITOS CORRIGIDOS:
+   * o flanco NE (lado da bifurcação/morro E) foi estreitado para o morro
+     subir LOGO ao lado do vale, como nas vistas 3D do real: a bifurcação
+     do canto SE volta a ~807,5 m (uma tentativa intermediária tinha
+     cavado o flanco e derrubado a bifurcação para 786 m);
+   * a trincheira agora MORRE 60 m depois do fim de cada segmento do
+     corredor. Sem isso o piso 1:1 pós-handoff continuava puxando o campo
+     de distância para baixo infinitamente além do fim (o campo é distância
+     ao eixo do vale, não cota!) e cavava um sulco na serra sudoeste —
+     surgiam degraus de 3,4 m em 3 m junto às vias do canto SE (o
+     validador acusava 54 células de parede >140 %; hoje são 15 no mapa
+     inteiro, limite 50).
+
+3. RUAS SEM FLUTUAÇÃO NOS NÓS (o "serrilhado"): o limitador de rampa foi
+   reescrito (_anchor_limit): as PONTAS das vias ficam FIXAS na cota do
+   cruzamento (terreno cru, média entre as ruas do nó) e o interior é
+   contido a partir das duas âncoras, com teto efetivo máximo(cap,
+   média_real × 1,05) — cap menor que a média real da via cruzava dois
+   envelopes e o perfil oscilava entre eles. Medido no level:
+   * nó do X (6 pontas): todas com a MESMA cota, spread 0,00 m;
+   * pior spread de nó em todo o bairro: 0,47 m (era de metros);
+   * 0 violações de teto em toda a rede;
+   * perfis 1 em 1 m do setor do morro: flutuação máx. vs terreno de
+     0,04 a 0,15 m nas vias planas; as ladeiras CORTAM a encosta (comport-
+     amento real de ladeira: talude de um lado, aterro do outro).
+
+4. CONTINUAÇÃO DA V12 (nomes/traçado do print): itens internos 44/50
+   renomeados para Rua Campanhã (o nome exibido continua o do nomes_v11),
+   travessa do X à bifurcação presente 1×, item 55 = Rua Faria Pereira.
+
+5. VALIDADOR: 71 checks — TUDO CERTO (novos: rampa por via com o cap da
+   rua; as 3 ladeiras ≥ 25 %; parede artificial >140 % junto às vias).
 
 O QUE MUDOU NA VERSÃO 12 — TESTE DO FERNANDO (10 CORREÇÕES)
 -----------------------------------------------------------
@@ -207,8 +257,8 @@ COMO INSTALAR (Windows)
                     Insert = câmera livre ·  Ctrl+L = recarrega o Lua
 
 
-COMO TESTAR A V11 (4 verificações rápidas)
-------------------------------------------
+COMO TESTAR (5 verificações rápidas)
+------------------------------------
 1. NOMES: abra o mapa (M) e aproxime numa rua conhecida — a Av. Cardoso de
    Menezes aparece inteira (a v10 mostrava "Guaraçiaba" no trecho NE); a rua
    da casa nº 608 é a Rua Florestal.
@@ -220,17 +270,24 @@ COMO TESTAR A V11 (4 verificações rápidas)
 4. MORRO (segue da v10): desça a Rua Florestal do spawn até a Av. Cardoso —
    ladeira contínua em curva, sem degrau nem muro de terra; spawn a 808 m,
    vale a 770 m, topo do morro a 858 m.
+5. MORRO ÍNGREME NOVO (v13): vá ao canto sudeste — desça a Faria Pereira do
+   X (nó da Campanhã × Faria, 781 m) até o fundo do vale: ladeira de até
+   45 % com talude de corte ao lado, como na foto. Suba de volta pela
+   Campanhã (30 % contínuos, "de bike é difícil") ou desça do norte pela
+   Jaboticatubas (30 %). As pontas das ruas encontram o cruzamento na cota
+   certa — sem degrau nem rua flutuando no ar.
 
 
 O QUE TEM NO MAPA
 -----------------
 - 2048 x 2048 m, 2048 x 2048 amostras de terreno (célula de 1 m)
-- 116 vias / 12,0 km — malha vetorizada da captura limpa do Google Maps (ruas
-  reais do bairro Alvorada), norte para cima, 0,70 m/px, costurada em rede
-  conexa (49 cruzamentos com nó compartilhado; 0 pontas soltas)
+- 118 trechos nomeados / 12,0 km — malha vetorizada da captura limpa do
+  Google Maps (ruas reais do bairro Alvorada), norte para cima, 0,70 m/px,
+  costurada em rede conexa (0 pontas soltas)
 - Altimetria: 770 m na Av. Cardoso de Menezes -> 808 m na casa nº 608 ->
   858 m no topo do morro (desnível de 88 m; rampas p50 3,5 %, p90 12 %,
-  máximo 20 %)
+  teto 20 % — EXCETO as ladeiras do morro do canto SE: Faria Pereira 45 %,
+  Campanhã 30 %, Jaboticatubas 30 %)
 - 1.793 casas (plantas retangulares, em L e em T; telhados de 2 águas, 4
   águas e laje), muros, calçadas, postes e 2.600 árvores — todos SEM física
 - Ponto de spawn: Rua Florestal, junto à casa nº 608 (808 m)

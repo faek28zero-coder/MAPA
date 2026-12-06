@@ -83,6 +83,71 @@ def valley_field(poly: np.ndarray, pin: tuple[float, float],
         D[i0:i1] = best
         SD[i0:i1] = sign * best
 
+    # v13: trincheira do vale SE — polilinha X -> fundo -> SW (2 segmentos).
+    # Piso: FLOOR ao longo do corredor (0 <= au <= HANDOFF); sobe 1:1 antes do
+    # início (a NW do X o piso encontra a subida da Campanhã) e depois do
+    # handoff (entrega para o campo antigo onde w -> 1).
+    # Face: por lado de cada segmento —
+    #   seg 0 (X->fundo), lado NW (Campanhã/bifurcação): 30..90 m (estreito:
+    #   o morro chega perto do cruzamento, como nas vistas 3D);
+    #   seg 0, lado SE (quadra entre as descidas): 60..160 m;
+    #   seg 1 (fundo->SW), lado S (casas + morro): 60..160 m;
+    #   seg 1, lado NE (vila + Jaboticatubas 68): piso alarga 60->150 m entre
+    #   au 60..160 (a vila entre 66 e 68 é chão plano no real).
+    tp = np.asarray(C.TRENCH_PTS, dtype=np.float64)
+    for i0 in range(0, n, chunk):
+        i1 = min(n, i0 + chunk)
+        X = a[None, :]
+        Y = a[i0:i1, None]
+        vt_min = np.full((i1 - i0, n), np.inf, dtype=np.float64)
+        for si in range(len(tp) - 1):
+            ax_, ay_ = tp[si]
+            dx_, dy_ = tp[si + 1] - tp[si]
+            L2_ = dx_ * dx_ + dy_ * dy_
+            L_ = math.sqrt(L2_)
+            t_ = ((X - ax_) * dx_ + (Y - ay_) * dy_) / L2_
+            au_ = t_ * L_
+            tc_ = np.clip(t_, 0.0, 1.0)
+            d2_ = np.hypot(X - (ax_ + tc_ * dx_), Y - (ay_ + tc_ * dy_))
+            cr_ = dx_ * (Y - ay_) - dy_ * (X - ax_)
+            if si == 0:
+                # v13b: face por LADO. O lado NE (cr>0 — flanco da
+                # bifurcação/morro E) é estreito (25..130 m): o morro sobe
+                # logo ao lado da trincheira, como no real — a bifurcação
+                # fica em ~805 m e a encosta desce forte até o fundo do vale.
+                # A face larga 60..160 dos dois lados apagava esse flanco
+                # (a bifurcação ia a 786 m, 25 m abaixo do real).
+                # Lado SW (quadra entre as descidas): largo 60..160; a NW do
+                # X (au<0) o vale fecha nos dois lados (40..110).
+                ne = cr_ > 0.0
+                inner = np.where(ne, 25.0,
+                                 np.where(au_ < 0.0, 40.0, 60.0))
+                outer = np.where(ne, 130.0,
+                                 np.where(au_ < 0.0, 110.0, 160.0))
+            else:
+                # lado S (casas + morro): fundo 60..160 m
+                inner = np.where(cr_ > 0, 60.0,
+                                 np.where(au_ < 40.0, 45.0,
+                                          60.0 + 60.0 * smoothstep(60.0, 160.0, au_)))
+                # lado N do fundo (au<40): morro E chega perto (45..110);
+                # lado NE (vila + Jaboticatubas 68): piso alarga 60->120 m
+                outer = np.where(cr_ > 0, 160.0,
+                                 np.where(au_ < 40.0, 110.0, 200.0))
+            w_ = smoothstep(inner, outer, d2_)
+            floor_ = (C.TRENCH_FLOOR
+                      + np.maximum(0.0, -au_)
+                      + np.maximum(0.0, au_ - C.TRENCH_HANDOFF))
+            vt_ = floor_ + (D[i0:i1] - floor_) * w_
+            # v13b: a trincheira MORRE pouco depois do fim de cada segmento.
+            # Sem isso o disco de face do ponto-final continuava puxando D
+            # para o piso 1:1 INFINITAMENTE além do fim do corredor (D é
+            # distância ao eixo do vale, não cota!) e cavava um sulco na
+            # serra SW — os degraus que o validador acusou junto às vias.
+            f_ = 1.0 - smoothstep(L_, L_ + 60.0, au_)
+            vt_ = D[i0:i1] + (vt_ - D[i0:i1]) * f_
+            vt_min = np.minimum(vt_min, vt_)
+        D[i0:i1] = np.minimum(D[i0:i1], vt_min.astype(np.float32))
+
     # orienta o sinal para o lado do morro
     ix = int(np.clip((pin[0] + C.WORLD / 2) / C.SQ, 0, n - 1))
     iy = int(np.clip((pin[1] + C.WORLD / 2) / C.SQ, 0, n - 1))

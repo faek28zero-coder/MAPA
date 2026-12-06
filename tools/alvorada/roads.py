@@ -49,7 +49,12 @@ def _smooth(z: np.ndarray, window_m: float = 40.0, step: float = 1.5) -> np.ndar
     k /= k.sum()
     pad = n // 2
     zp = np.pad(z, pad, mode="edge")
-    return np.convolve(zp, k, mode="valid")
+    out = np.convolve(zp, k, mode="valid")
+    # v13: preserva as PONTAS — o pad "edge" puxa o endpoint para o interior;
+    # numa rua que desce até um nó o endpoint subia ~janela x rampa (até ~7 m
+    # no X da Faria Pereira) e esse degrau propagava pelo avg de cruzamento.
+    out[0], out[-1] = z[0], z[-1]
+    return out
 
 
 def _limit_grade(z: np.ndarray, pts: np.ndarray, max_grade: float = float(C.MAX_GRADE)) -> np.ndarray:
@@ -64,48 +69,144 @@ def _limit_grade(z: np.ndarray, pts: np.ndarray, max_grade: float = float(C.MAX_
     return z
 
 
+def _backlimit(z: np.ndarray, pts: np.ndarray, max_grade: float = float(C.MAX_GRADE)) -> np.ndarray:
+    """Só o passe backward do _limit_grade (v13): contém a rampa de chegada
+    aos nós sem re-arrastar as pontas (o passe forward levanta o endpoint
+    até o interior suavizado e reabre o degrau do cruzamento)."""
+    seg = np.hypot(*np.diff(pts, axis=0).T)
+    z = z.copy()
+    for i in range(len(z) - 2, -1, -1):
+        lim = max_grade * max(seg[i], 0.2)
+        z[i] = min(max(z[i], z[i + 1] - lim), z[i + 1] + lim)
+    return z
+
+
+def _anchor_limit(z: np.ndarray, pts: np.ndarray, max_grade: float,
+                  z0: float, z1: float) -> np.ndarray:
+    """Limita a rampa com as PONTAS FIXAS nas cotas-âncora dos nós (v13).
+
+    O _limit_grade comum deixa o passe forward "desapegar" do terreno onde a
+    rampa crua é mais íngreme que o teto: o envelope desce a cap por conta
+    própria e chega ao nó flutuando (no X da Faria Pereira eram +16 m). Aqui
+    as duas pontas são âncoras imutáveis e o interior é contido por ambos os
+    lados, então a rua SEMPRE pousa na cota do cruzamento.
+    """
+    seg = np.hypot(*np.diff(pts, axis=0).T)
+    z = z.copy()
+    z[0], z[-1] = z0, z1
+    for i in range(1, len(z) - 1):
+        lim = max_grade * max(seg[i - 1], 0.2)
+        z[i] = min(max(z[i], z[i - 1] - lim), z[i - 1] + lim)
+    lim = max_grade * max(seg[-1], 0.2)
+    z[-2] = min(max(z[-2], z[-1] - lim), z[-1] + lim)
+    for i in range(len(z) - 2, 0, -1):
+        lim = max_grade * max(seg[i], 0.2)
+        z[i] = min(max(z[i], z[i + 1] - lim), z[i + 1] + lim)
+    lim = max_grade * max(seg[0], 0.2)
+    z[1] = min(max(z[1], z[0] - lim), z[0] + lim)
+    return z
+
+
 def compute_profiles(roads: list[Road], base: np.ndarray) -> None:
-    """Amostra o terreno ao longo de cada rua, suaviza e limita a rampa."""
+    """Amostra o terreno ao longo de cada rua, suaviza e limita a rampa.
+
+    v13: as PONTAS das vias ficam ancoradas na cota média do nó (terreno
+    cru) e o limite de rampa roda com pontas fixas (_anchor_limit) — assim a
+    rua sempre pousa na cota do cruzamento, sem o float do envelope de cap.
+    Janelas curtas (10/8 m): o ruído já nasce amortecido a 10 % junto às
+    vias; janelas largas (40/22 m) arredondavam o fundo das rampas p/ cima.
+    """
     for r in roads:
         if r.pts is None:
             r.sample()
-        z = np.array([elevation_at(x, y, base) for x, y in r.pts], dtype=np.float64)
-        z = _smooth(z)
-        z = _limit_grade(z, r.pts)
-        r.z = z
+        r.z = np.array([elevation_at(x, y, base) for x, y in r.pts],
+                       dtype=np.float64)
 
-    # Consistência nos cruzamentos: ruas diferentes que passam pelo mesmo
-    # ponto compartilham a cota média. Depois da média (v9) a quina do
-    # cruzamento sobrevivia à suavização e o perfil chegava a 31 %: agora a
-    # sequência média -> suaviza -> LIMITA -> re-iguala -> suaviza curta ->
-    # limita fecha a quina sem soltar as cotas dos cruzamentos.
+    # v13: o teto de rampa efetivo jamais fica abaixo da MÉDIA real da via —
+    # se ficasse, os envelopes de âncora (início/teto e fim/teto) se cruzam e
+    # o perfil serrilha entre os dois limites (picos de ±260 % na v13-pre).
     _junction_avg(roads)
+    anchors = {}
     for r in roads:
-        r.z = _smooth(r.z, window_m=22.0)
+        anchors[(id(r), 0)] = float(r.z[0])
+        anchors[(id(r), -1)] = float(r.z[-1])
+    caps = {}
     for r in roads:
-        r.z = _limit_grade(r.z, r.pts)
-    _junction_avg(roads)
+        seg = np.hypot(*np.diff(r.pts, axis=0).T)
+        L = float(seg.sum())
+        avg = abs(float(r.z[-1] - r.z[0])) / max(L, 1.0)
+        cap = C.STEEP_ROADS.get(r.name, C.MAX_GRADE)
+        caps[id(r)] = max(cap, avg * 1.05)
+        if caps[id(r)] > cap + 1e-9:
+            print(f"    cap elevado p/ média real: {r.name!r} "
+                  f"{cap*100:.0f}% -> {caps[id(r)]*100:.1f}%")
+    for window in (10.0, 10.0, 8.0):
+        for r in roads:
+            r.z = _smooth(r.z, window_m=window)
+            r.z = _anchor_limit(r.z, r.pts, caps[id(r)],
+                                anchors[(id(r), 0)], anchors[(id(r), -1)])
+        _junction_avg(roads)
+        # NOTA (v13): as âncoras NÃO são re-snapshoteadas aqui — elas ficam
+        # fixas no terreno cru; re-snapshotear deixava o nó "inflacionar"
+        # com os endpoints que estavam rodando os envelopes de cap (o X da
+        # Faria subia 781 -> 792 rodada após rodada).
+    # v13b: fecha com _anchor_limit — as pontas voltam EXATAMENTE às âncoras
+    # (a _junction_avg pode tê-las movido pela média com pontos internos de
+    # vias que cruzam o nó) e o cap vale até o último metro.
     for r in roads:
-        r.z = _smooth(r.z, window_m=7.0)
-    for r in roads:
-        r.z = _limit_grade(r.z, r.pts)
+        r.z = _anchor_limit(r.z, r.pts, caps[id(r)],
+                            anchors[(id(r), 0)], anchors[(id(r), -1)])
 
 
 def _junction_avg(roads: list[Road]) -> int:
-    """Cota média exata nos pontos compartilhados por vias diferentes."""
-    buckets: dict[tuple[int, int], list[tuple[Road, int]]] = {}
-    for r in roads:
+    """Cota média nos pontos COINCIDENTES de vias diferentes (v13b).
+
+    O agrupamento antigo por célula de 1 m tinha dois defeitos: dividia nós
+    maiores que 1 m entre células (pontas do mesmo cruzamento ficavam com
+    cotas diferentes) e arrastava pontos internos que só passavam a menos de
+    1 m do nó (o último metro da via era reescrito com a média, abrindo
+    degrau no cap). Aqui só coincidência real une pontos: pares de vias
+    diferentes a < 1.2 m, via grid de 2 m + união-find.
+    """
+    pts: list[tuple[float, float, int, int]] = []   # x, y, via, índice
+    for ri, r in enumerate(roads):
         for i, (x, y) in enumerate(r.pts):
-            buckets.setdefault((int(round(x)), int(round(y))), []).append((r, i))
+            pts.append((float(x), float(y), ri, i))
+    parent = list(range(len(pts)))
+
+    def find(a: int) -> int:
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    cell: dict[tuple[int, int], list[int]] = {}
+    for k, (x, y, _, _) in enumerate(pts):
+        cell.setdefault((int(x // 2.0), int(y // 2.0)), []).append(k)
+    for k, (x, y, ri, _) in enumerate(pts):
+        cx, cy = int(x // 2.0), int(y // 2.0)
+        for di in (-1, 0, 1):
+            for dj in (-1, 0, 1):
+                for j in cell.get((cx + di, cy + dj), ()):
+                    if j <= k:
+                        continue
+                    xj, yj, rj, _ = pts[j]
+                    if rj == ri:
+                        continue
+                    if (xj - x) ** 2 + (yj - y) ** 2 < 1.44:      # 1.2 m
+                        ra, rb = find(k), find(j)
+                        if ra != rb:
+                            parent[ra] = rb
+    groups: dict[int, list[int]] = {}
+    for k in range(len(pts)):
+        groups.setdefault(find(k), []).append(k)
     n_fix = 0
-    for items in buckets.values():
-        if len(items) < 2:
+    for members in groups.values():
+        if len(members) < 2:
             continue
-        if len({id(r) for r, _ in items}) < 2:
-            continue
-        avg = float(np.mean([r.z[i] for r, i in items]))
-        for r, i in items:
-            r.z[i] = avg
+        avg = float(np.mean([roads[pts[k][2]].z[pts[k][3]] for k in members]))
+        for k in members:
+            roads[pts[k][2]].z[pts[k][3]] = avg
             n_fix += 1
     return n_fix
 

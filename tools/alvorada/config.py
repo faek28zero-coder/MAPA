@@ -8,6 +8,21 @@ SQ = WORLD / RES        # 1.0 m
 MAX_HEIGHT = 190.0      # altura usada para normalizar o .ter (metros)
 SEED = 20261130
 MAX_GRADE = 0.20        # rampa máxima admitida nas vias (20 %)
+# v13: tetos por rua no setor do morro (Fernando: "de bike é difícil subir")
+STEEP_ROADS = {"Rua Faria Pereira": 0.45, "Rua Campanhã": 0.30,
+               "Rua Jaboticatubas": 0.30}
+
+# --- v13: trincheira do vale SE --------------------------------------------
+# O fundo de vale real entra pelo SE: desce a Rua Faria Pereira (55/57) até o
+# encontro (494,-74), segue o corredor SW (item 66) e morre na bifurcação do
+# X (410,-3), que é o nó BAIXO (o "final da Campanhã" de onde sobe o morro).
+# Com um eixo só (Avenida Cardoso) o canto SE virava planalto; no real é bacia
+# cercada de morro (vistas 3D do Google; teste do Fernando na v12).
+TRENCH_PTS = [(410.0, -3.2),     # nó do X (Campanhã × Faria Pereira) - BAIXO
+              (494.2, -73.8),    # encontro das descidas (fundo)
+              (154.3, -279.3)]   # corredor SW da Faria Pereira
+TRENCH_FLOOR = 55.0             # D efetivo no fundo (~781 m de altitude)
+TRENCH_HANDOFF = 200.0          # a SW, o piso entrega p/ o campo antigo
 
 # --- Identidade do mod -----------------------------------------------------
 LEVEL_NAME = "alvorada_sabara"
