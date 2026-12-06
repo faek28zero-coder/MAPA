@@ -1,7 +1,38 @@
-ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 14
+ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 15
 =======================================================================
 
 ARQUIVO: Alvorada_Sabara_MG.zip  (NÃO descompacte — o jogo lê o .zip)
+
+O QUE MUDOU NA VERSÃO 15 — MINIMAPA E NOMES (TESTE DO FERNANDO)
+---------------------------------------------------------------
+O teste comparou o PREVIEW PNG com o MINIMAPA e achou 3 erros. Todos
+corrigidos e AGORA CHECADOS PELO VALIDADOR (77 checks, TUDO CERTO):
+
+1. CASA 608 NO MINIMAPA: o fundo do minimapa é a captura do Google, e nela
+   vinha embutido o ícone azul de "casa" de um PONTO COMERCIAL do vale
+   (Romanelli Peças) — parecia a casa 608, mas não era. FEITO:
+   - todos os símbolos de POI do Google (azuis e roxos) são APAGADOS do
+     fundo do minimapa (os nomes de rua cinzas ficam);
+   - a casa nº 608 (círculo vermelho) e o spawn (triângulo verde) são
+     DESENHADOS no minimapa exatamente na posição real do jogo — igual
+     ao preview. Validador: marcador a 0 px do spawn real, casa a 10 px.
+   OBS.: no JOGO a casa/spawn sempre estiveram no lugar certo (Rua
+   Florestal subindo o morro, 808,2 m) — o erro era só no desenho.
+
+2. NOMES ATRAVESSANDO RUAS: o "Rua Faria Pereira" do preview, por exemplo,
+   caía no meio de uma costura que passa por várias ruas. REFEITO do zero:
+   cada nome agora é desenhado LETRA A LETRA ACOMPANHANDO O TRAÇADO da sua
+   própria rua (texto curvo, como no Google Maps), abreviado como lá
+   ("R. Florestal", "Av. Cardoso de Menezes", "Rod. MG-05") e posicionado
+   onde o Google coloca o rótulo na captura. 28 rótulos; se um trecho é
+   curto demais, o nome escorrega pela própria rua ou ganha fonte menor —
+   NUNCA pula para a rua vizinha.
+   Validador novo: TODO rótulo tem que estar a <= 15 m da polilinha da rua
+   com o MESMO nome (27/27 OK).
+
+3. MINIMAPA x PREVIEW x MAPS: as três imagens agora mostram a mesma coisa
+   — mesma malha (a auditada da v14), mesma casa 608, mesmos nomes. O
+   minimapa também ganhou resolução (2048 px) junto com o preview.
 
 O QUE MUDOU NA VERSÃO 14 — ZERO RUAS INVENTADAS (TESTE DO FERNANDO)
 -------------------------------------------------------------------

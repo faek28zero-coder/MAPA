@@ -131,6 +131,87 @@ if mm:
     arr = np.asarray(im.convert("L"), dtype=np.float32)
     check(arr.std() > 12, f"imagem com conteúdo (desvio {arr.std():.1f})")
 
+    # v15: o fundo do minimapa não pode ter POI do Google (o ícone azul de
+    # "casa" de um comércio não é a casa nº 608)
+    rgb = np.asarray(im.convert("RGB"), dtype=np.int32)
+    # POI do Google = azul/roxo saturado (b >> r); a linha laranja própria das
+    # vias tem r >> b, então não conta
+    poi = int(((rgb[..., 2] - rgb[..., 0] > 40) & (rgb[..., 2] > 170)).sum())
+    check(poi < 400, f"minimapa sem símbolos de POI do Google (px de POI: {poi})")
+
+    # v15: casa nº 608 e spawn marcados no lugar certo (igual ao preview)
+    sp = spawn["position"]
+    s_px = ((sp[0] + 1024.0), (1024.0 - sp[1]))
+    verde = (rgb[..., 1] > 180) & (rgb[..., 0] < 140) & (rgb[..., 2] < 170)
+    ys, xs = np.where(verde)
+    if len(xs):
+        d = np.hypot(xs - s_px[0], ys - s_px[1])
+        check(float(d.min()) < 15.0,
+              f"marcador do spawn no minimapa = posição real ({d.min():.0f} px)")
+    else:
+        check(False, "marcador verde do spawn não encontrado no minimapa")
+    vermelho = (rgb[..., 0] > 200) & (rgb[..., 1] < 140) & (rgb[..., 2] < 130)
+    ys, xs = np.where(vermelho)
+    if len(xs):
+        d = np.hypot(xs - s_px[0], ys - s_px[1])
+        check(float(d.min()) < 45.0,
+              f"marcador da casa nº 608 junto ao spawn no minimapa ({d.min():.0f} px)")
+    else:
+        check(False, "marcador vermelho da casa nº 608 não encontrado no minimapa")
+
+print("== v15: rótulos das imagens sobre a PRÓPRIA rua (nunca na vizinha)")
+EXPANDE = {"R.": "Rua", "Av.": "Avenida", "Rod.": "Rodovia"}
+
+
+def _slug(s: str) -> str:
+    import unicodedata
+    s = unicodedata.normalize("NFD", s)
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    return (s.lower().replace(" ", "_").replace(".", "")
+            .replace("-", "_"))
+svg_path = REPO / "docs" / "ruas_alvorada.svg"
+check(svg_path.exists(), "docs/ruas_alvorada.svg existe")
+if svg_path.exists():
+    svg = svg_path.read_text(encoding="utf-8")
+    import re
+    rotulos = re.findall(
+        r'<text x="([\-\d.]+)" y="([\-\d.]+)"[^>]*rotate\(([\-\d.]+) '
+        r'[\-\d.]+ [\-\d.]+\)[^>]*>([^<]+)</text>', svg)
+    check(len(rotulos) >= 15, f"{len(rotulos)} rótulos de rua no SVG (curvos)")
+    # polylines por nome (decals do level)
+    por_nome: dict[str, list[np.ndarray]] = {}
+    for d_ in decs:
+        nm = d_["name"].split("_", 2)[2] if len(d_["name"].split("_", 2)) >= 3 else ""
+        if nm:
+            por_nome.setdefault(_slug(nm), []).append(
+                np.asarray(d_["nodes"], dtype=np.float64)[:, :2])
+    W = 2048.0
+    s_svg = 1800.0 / W
+    piores = []
+    for xs_, ys_, ang, txt in rotulos:
+        nm = txt.strip()
+        for ab, inteira in EXPANDE.items():
+            if nm.upper().startswith(ab.upper() + " "):
+                nm = inteira + nm[len(ab):]
+                break
+        slug = _slug(nm)
+        if slug not in por_nome:
+            piores.append((txt, float("inf")))
+            continue
+        wx = float(xs_) / s_svg - W / 2
+        wy = W / 2 - float(ys_) / s_svg
+        p = np.array([wx, wy])
+        d = min(float(np.min(np.hypot(pl[:, 0] - p[0], pl[:, 1] - p[1])))
+                for pl in por_nome[slug])
+        piores.append((txt, d))
+    ruins = [(t, d) for t, d in piores if d > 15.0]
+    inf = [(t) for t, d in ruins if d == float("inf")]
+    check(not ruins and not inf,
+          f"todos os {len(piores)} rótulos a <= 15 m da rua com o mesmo nome"
+          + (f" — sem decal: {inf}" if inf else "")
+          + (f" — longe: {[(t, round(d)) for t, d in ruins if d < float('inf')]}"
+             if any(d < float("inf") for t, d in ruins) else ""))
+
 print("== nomes de rua (city.sites.json)")
 sites = json.loads((LEVEL / "city.sites.json").read_text(encoding="utf-8"))
 zs = sites.get("zones", [])

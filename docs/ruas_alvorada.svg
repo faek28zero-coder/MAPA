@@ -1904,131 +1904,33 @@
 <polyline points="1330.1,738.2 1329.6,739.5 1329.1,740.7 1328.5,742.0 1328.0,743.2 1327.5,744.5 1327.0,745.8 1326.4,747.0 1325.9,748.3 1325.4,749.6 1324.9,750.8 1324.3,752.1 1323.8,753.3 1323.3,754.6 1322.8,755.9 1322.2,757.1 1321.7,758.4 1321.2,759.7 1320.7,760.9 1320.2,762.2 1319.6,763.4 1319.1,764.7 1318.6,766.0 1318.1,767.2 1317.5,768.5 1317.0,769.8 1316.5,771.0 1316.0,772.3 1315.4,773.6 1314.9,774.8 1314.4,776.1 1313.9,777.3 1313.3,778.6 1312.8,779.9 1312.3,781.1 1311.8,782.4 1311.2,783.7 1310.7,784.9 1310.2,786.2 1309.7,787.4 1309.1,788.7 1308.6,790.0 1308.1,791.2 1307.6,792.5 1307.1,793.8 1306.5,795.0" fill="none" stroke="#cfd6dc" stroke-width="5" stroke-linecap="round" opacity="0.95"/>
 <polyline points="661.6,581.9 660.2,582.3 658.8,582.8 657.5,583.2 656.1,583.6 654.7,584.0 653.4,584.5 652.0,584.9 650.6,585.3 649.2,585.7 647.9,586.2 649.3,589.9" fill="none" stroke="#cfd6dc" stroke-width="5" stroke-linecap="round" opacity="0.95"/>
 <polyline points="1041.8,1144.9 1040.6,1145.4 1039.3,1146.0 1038.1,1146.6 1036.8,1147.1 1035.6,1147.7 1034.3,1148.2 1033.1,1148.8 1031.8,1149.4 1030.6,1149.9 1029.3,1150.5 1028.1,1151.1 1026.8,1151.6 1025.6,1152.2 1024.3,1152.7 1023.1,1153.3 1021.9,1153.9 1020.6,1154.4 1019.4,1155.0 1018.1,1155.6 1016.9,1156.1 1015.6,1156.7 1014.4,1157.2 1013.1,1157.8 1011.9,1158.4 1010.6,1158.9 1009.4,1159.5 1008.1,1160.1 1006.9,1160.6 1005.6,1161.2 1004.4,1161.7 1003.1,1162.3 1001.9,1162.9 1000.6,1163.4 999.4,1164.0 998.1,1164.6 996.9,1165.1 995.7,1165.7 994.4,1166.2 993.2,1166.8 991.9,1167.4 990.7,1167.9 989.4,1168.5 988.2,1169.1 986.9,1169.6 985.9,1170.5 986.5,1171.8" fill="none" stroke="#cfd6dc" stroke-width="5" stroke-linecap="round" opacity="0.95"/>
-<text x="746" y="725" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Glicério Alves Pinto</text>
-<text x="512" y="853" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Glicério Alves Pinto</text>
-<text x="920" y="980" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Jaboticatubas</text>
-<text x="1193" y="1064" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Faria Pereira</text>
-<text x="706" y="864" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Avenida Cardoso de Menezes</text>
-<text x="786" y="1161" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Jaboticatubas</text>
-<text x="986" y="833" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Campanhã</text>
-<text x="751" y="1071" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Florestal</text>
-<text x="1412" y="783" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Faria Pereira</text>
-<text x="721" y="974" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Saraiva</text>
-<text x="1065" y="592" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Avenida Cardoso de Menezes</text>
-<text x="1091" y="997" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Jaboticatubas</text>
-<text x="431" y="1041" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Avenida Cardoso de Menezes</text>
-<text x="890" y="661" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Avenida Cardoso de Menezes</text>
-<text x="1214" y="765" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Florestal</text>
-<text x="385" y="701" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Cel. Vargas</text>
-<text x="510" y="694" font-size="26" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rodovia MG-05</text>
-<text x="365" y="943" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Avenida Cardoso de Menezes</text>
-<text x="376" y="731" font-size="26" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rodovia MG-05</text>
-<text x="615" y="1125" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Florestal</text>
-<text x="1289" y="838" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Faria Pereira</text>
-<text x="363" y="755" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Frei Leopoldo</text>
-<text x="449" y="745" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Frei Leopoldo</text>
-<text x="298" y="908" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Glória</text>
-<text x="1130" y="711" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Elói Mendes</text>
-<text x="985" y="637" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Carlos Chagas</text>
-<text x="319" y="1110" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Penha</text>
-<text x="596" y="650" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Carlos Chagas</text>
-<text x="557" y="637" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Cel. Vargas</text>
-<text x="492" y="656" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Cel. Vargas</text>
-<text x="1311" y="906" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Faria Pereira</text>
-<text x="1059" y="733" font-size="26" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Campanhã</text>
-<text x="588" y="981" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Elói Mendes</text>
-<text x="591" y="601" font-size="26" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rodovia MG-05</text>
-<text x="1143" y="803" font-size="26" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Campanhã</text>
-<text x="820" y="746" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Açucena</text>
-<text x="890" y="767" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Avenida Cardoso de Menezes</text>
-<text x="857" y="845" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Açucena</text>
-<text x="1222" y="870" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Campanhã</text>
-<text x="534" y="1138" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Florestal</text>
-<text x="773" y="657" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Carlos Chagas</text>
-<text x="1209" y="643" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Avenida Cardoso de Menezes</text>
-<text x="317" y="797" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Glória</text>
-<text x="420" y="1100" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Tereza Cristina</text>
-<text x="621" y="1078" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Ibirité</text>
-<text x="975" y="719" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Avenida Cardoso de Menezes</text>
-<text x="651" y="1170" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Florestal</text>
-<text x="434" y="1185" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Florestal</text>
-<text x="917" y="1140" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Jaboticatubas</text>
-<text x="1226" y="924" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Elói Mendes</text>
-<text x="1189" y="943" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Faria Pereira</text>
-<text x="482" y="938" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Avenida Cardoso de Menezes</text>
-<text x="374" y="615" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Frei Leopoldo</text>
-<text x="529" y="933" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Ibirité</text>
-<text x="1330" y="735" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Jaboticatubas</text>
-<text x="850" y="962" font-size="26" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Saraiva</text>
-<text x="714" y="630" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Carlos Chagas</text>
-<text x="570" y="1037" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Elói Mendes</text>
-<text x="533" y="722" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Carlos Chagas</text>
-<text x="978" y="1176" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Faria Pereira</text>
-<text x="1310" y="939" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Faria Pereira</text>
-<text x="450" y="1144" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Florestal</text>
-<text x="592" y="688" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Nanã Kubitscheck Soares</text>
-<text x="1268" y="637" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Avenida Cardoso de Menezes</text>
-<text x="1276" y="695" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Avenida Cardoso de Menezes</text>
-<text x="1350" y="938" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Faria Pereira</text>
-<text x="396" y="1066" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Elói Mendes</text>
-<text x="1283" y="673" font-size="26" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Avenida Cardoso de Menezes</text>
-<text x="457" y="747" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Glicério Alves Pinto</text>
-<text x="610" y="1131" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Ibirité</text>
-<text x="1172" y="844" font-size="26" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Campanhã</text>
-<text x="1149" y="857" font-size="26" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Florestal</text>
-<text x="661" y="656" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Nanã Kubitscheck Soares</text>
-<text x="901" y="1209" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Jaboticatubas</text>
-<text x="854" y="908" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Saraiva</text>
-<text x="307" y="743" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Frei Leopoldo</text>
-<text x="740" y="598" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Carlos Chagas</text>
-<text x="1325" y="692" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Avenida Cardoso de Menezes</text>
-<text x="1323" y="756" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Jaboticatubas</text>
-<text x="647" y="592" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Carlos Chagas</text>
-<text x="1025" y="1152" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Faria Pereira</text>
-<text x="1249" y="678" font-size="26" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Avenida Cardoso de Menezes</text>
-<text x="974" y="1059" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Jaboticatubas</text>
-<text x="1160" y="639" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Avenida Cardoso de Menezes</text>
-<text x="306" y="703" font-size="26" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rodovia MG-05</text>
-<text x="1270" y="911" font-size="26" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Faria Pereira</text>
-<text x="998" y="1047" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Jaboticatubas</text>
-<text x="1359" y="699" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Faria Pereira</text>
-<text x="926" y="1191" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Jaboticatubas</text>
-<text x="939" y="1186" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Jaboticatubas</text>
-<text x="300" y="687" font-size="26" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rodovia MG-05</text>
-<text x="1349" y="687" font-size="26" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Avenida Cardoso de Menezes</text>
-<text x="630" y="671" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Nanã Kubitscheck Soares</text>
-<text x="693" y="751" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Glicério Alves Pinto</text>
-<text x="467" y="681" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Cel. Vargas</text>
-<text x="596" y="1131" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Florestal</text>
-<text x="403" y="746" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Frei Leopoldo</text>
-<text x="449" y="745" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Frei Leopoldo</text>
-<text x="556" y="639" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Cel. Vargas</text>
-<text x="681" y="643" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Carlos Chagas</text>
-<text x="297" y="727" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Frei Leopoldo</text>
-<text x="300" y="687" font-size="26" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rodovia MG-05</text>
-<text x="1350" y="687" font-size="26" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Avenida Cardoso de Menezes</text>
-<text x="1064" y="1132" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Faria Pereira</text>
-<text x="1175" y="953" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Jaboticatubas</text>
-<text x="498" y="1044" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Elói Mendes</text>
-<text x="851" y="591" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Baldim</text>
-<text x="958" y="588" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Carlos Chagas</text>
-<text x="294" y="1140" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Penha</text>
-<text x="440" y="1194" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Florestal</text>
-<text x="1189" y="943" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Faria Pereira</text>
-<text x="1208" y="935" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Jaboticatubas</text>
-<text x="1234" y="922" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Elói Mendes</text>
-<text x="492" y="937" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Elói Mendes</text>
-<text x="351" y="615" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Frei Leopoldo</text>
-<text x="397" y="615" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Frei Leopoldo</text>
-<text x="571" y="1037" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Elói Mendes</text>
-<text x="534" y="721" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Carlos Chagas</text>
-<text x="1262" y="616" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Avenida Cardoso de Menezes</text>
-<text x="656" y="659" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Nanã Kubitscheck Soares</text>
-<text x="906" y="1208" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Jaboticatubas</text>
-<text x="743" y="596" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Carlos Chagas</text>
-<text x="1318" y="767" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Jaboticatubas</text>
-<text x="653" y="584" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Carlos Chagas</text>
-<text x="1013" y="1158" font-size="17" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Rua Faria Pereira</text>
+<text x="470" y="678" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-39.8 470 678)">R. Cel. Vargas</text>
+<text x="532" y="672" font-size="19" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-46.0 532 672)">ROD. MG-05</text>
+<text x="325" y="722" font-size="19" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(14.2 325 722)">ROD. MG-05</text>
+<text x="343" y="751" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(9.4 343 751)">R. Frei Leopoldo</text>
+<text x="609" y="634" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-49.6 609 634)">R. Carlos Chagas</text>
+<text x="638" y="667" font-size="9" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-24.7 638 667)">R. Nanã Kubitscheck Soares</text>
+<text x="816" y="738" font-size="12" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(63.2 816 738)">R. Açucena</text>
+<text x="1103" y="594" font-size="19" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(20.0 1103 594)">AV. CARDOSO DE MENEZES</text>
+<text x="680" y="878" font-size="15" fill="#ffe08a" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-27.5 680 878)">AV. CARDOSO DE MENEZES</text>
+<text x="1134" y="703" font-size="12" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-68.5 1134 703)">R. Elói Mendes</text>
+<text x="599" y="1009" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(68.6 599 1009)">R. Elói Mendes</text>
+<text x="1091" y="761" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(41.0 1091 761)">R. Campanhã</text>
+<text x="1329" y="742" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-67.5 1329 742)">R. Jaboticatubas</text>
+<text x="1146" y="967" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-25.3 1146 967)">R. Jaboticatubas</text>
+<text x="979" y="1056" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-24.3 979 1056)">R. Jaboticatubas</text>
+<text x="1415" y="770" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-76.0 1415 770)">R. Faria Pereira</text>
+<text x="1318" y="993" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-46.0 1318 993)">R. Faria Pereira</text>
+<text x="1042" y="1145" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-24.3 1042 1145)">R. Faria Pereira</text>
+<text x="823" y="1031" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-31.3 823 1031)">R. Florestal</text>
+<text x="536" y="1138" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-4.2 536 1138)">R. Florestal</text>
+<text x="685" y="1104" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-26.0 685 1104)">R. Florestal</text>
+<text x="1201" y="794" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-66.4 1201 794)">R. Florestal</text>
+<text x="546" y="834" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-32.0 546 834)">R. Glicério Alves Pinto</text>
+<text x="314" y="820" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-83.8 314 820)">R. Glória</text>
+<text x="624" y="1087" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(73.6 624 1087)">R. Ibirité</text>
+<text x="337" y="1099" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-29.8 337 1099)">R. Penha</text>
+<text x="757" y="956" font-size="13" fill="#e8eef2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4" transform="rotate(-26.5 757 956)">R. Saraiva</text>
 <circle cx="1141" cy="873" r="11" fill="none" stroke="#ff5a3c" stroke-width="4"/>
 <text x="1141" y="853" font-size="20" fill="#ffb4a2" text-anchor="middle" paint-order="stroke" stroke="#12161c" stroke-width="4">Casa nº 608</text>
 <circle cx="1136" cy="865" r="8" fill="#50dc8c"/>

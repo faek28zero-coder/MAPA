@@ -88,10 +88,243 @@ def _label(draw: ImageDraw.ImageDraw, xy: tuple[float, float], text: str,
     draw.text((x, y), text, font=fnt, fill=fill, anchor=anchor)
 
 
+# --- v15: rótulos que ACOMPANHAM o traçado da própria rua -----------------
+
+_ABREV = {"Rua": "R.", "Avenida": "Av.", "Rodovia": "Rod."}
+
+
+def _texto_rotulo(name: str) -> str:
+    """Abrevia como o Google Maps faz ('R. Florestal', 'Av. Cardoso...')."""
+    for inteira, abrev in _ABREV.items():
+        if name.startswith(inteira + " "):
+            return abrev + name[len(inteira):]
+    return name
+
+
+_MEAS_IMG = Image.new("RGB", (8, 8))
+_MEAS = ImageDraw.Draw(_MEAS_IMG)
+
+
+def _anchors_google() -> dict[str, list[np.ndarray]]:
+    """Onde o Google Maps coloca cada rótulo (px da captura -> mundo).
+
+    A captura traz o rótulo de cada rua DESENHADO SOBRE ELA; usando essas
+    âncoras o nosso rótulo cai no mesmo lugar -- nunca atravessando outra
+    rua (foi o erro apontado no teste da v14).
+    """
+    from . import refmap12 as R12
+
+    out: dict[str, list[np.ndarray]] = {}
+    for nm, (px, py) in R12.LABELS12:
+        out.setdefault(nm, []).append(np.array(
+            [(px - R12.ORIGIN[0]) * R12.PX_M,
+             (R12.ORIGIN[1] - py) * R12.PX_M]))
+    return out
+
+
+def _arclen(pts: np.ndarray) -> np.ndarray:
+    return np.concatenate([[0.0], np.cumsum(np.hypot(
+        np.diff(pts[:, 0]), np.diff(pts[:, 1])))])
+
+
+def _at_arc(pts: np.ndarray, cum: np.ndarray, s: float):
+    i = int(np.clip(np.searchsorted(cum, s), 1, len(pts) - 1))
+    t = (s - cum[i - 1]) / max(cum[i] - cum[i - 1], 1e-9)
+    p = pts[i - 1] + (pts[i] - pts[i - 1]) * t
+    tang = pts[i] - pts[i - 1]
+    return p, math.atan2(tang[1], tang[0])
+
+
+def _proj_arc(pts: np.ndarray, cum: np.ndarray, p: np.ndarray) -> float:
+    """Arco s do ponto da via mais próximo de p."""
+    best = (float("inf"), 0.0)
+    for i in range(len(pts) - 1):
+        a, b = pts[i], pts[i + 1]
+        ab = b - a
+        tt = float(np.clip(np.dot(p - a, ab) / max(np.dot(ab, ab), 1e-9), 0, 1))
+        d = float(np.hypot(*(p - (a + tt * ab))))
+        if d < best[0]:
+            best = (d, float(cum[i] + tt * (cum[i + 1] - cum[i])))
+    return best[1]
+
+
+def plan_labels(label_roads, size: int) -> list[dict]:
+    """Define onde cada nome de rua é escrito: AO LONGO da própria via.
+
+    Cada segmento de exibição com nome recebe o rótulo na âncora que o
+    Google Maps usa (mesmo nome, via mais próxima), com o texto ocupando
+    o arco [s0, s1] (em metros ao longo da via).  Anti-colisão: se o arco
+    de um rótulo encosta em outro, ele desliza pela rua.
+    """
+    anchors = _anchors_google()
+    sc = size / C.WORLD
+    cand: dict[str, list] = {}
+    for r in label_roads:
+        if not r.name or r.name.startswith("Rua s/n"):
+            continue
+        cand.setdefault(r.name, []).append(r)
+
+    plans: list[dict] = []
+    boxes: list[tuple[float, float, float, float]] = []
+
+    def _corrente(rs) -> list[np.ndarray]:
+        """Funde trechos consecutivos do mesmo nome (pontas encostadas)."""
+        resto = [np.asarray(r.pts, float) for r in rs]
+        correntes = []
+        while resto:
+            pts = resto.pop(0)
+            cresceu = True
+            while cresceu:
+                cresceu = False
+                for k, q in enumerate(resto):
+                    if np.hypot(*(pts[-1] - q[0])) < 3.0:
+                        pts = np.vstack([pts, q[1:]])
+                    elif np.hypot(*(pts[0] - q[-1])) < 3.0:
+                        pts = np.vstack([q[:-1], pts])
+                    elif np.hypot(*(pts[-1] - q[-1])) < 3.0:
+                        pts = np.vstack([pts, q[::-1][1:]])
+                    elif np.hypot(*(pts[0] - q[0])) < 3.0:
+                        pts = np.vstack([q[::-1][:-1], pts])
+                    else:
+                        continue
+                    resto.pop(k)
+                    cresceu = True
+                    break
+            correntes.append(pts)
+        return correntes
+
+    def _fit(pts, cum, s_mid, span, L):
+        """Encosta o arco nas pontas e desliza se colidir com outro rótulo.
+
+        s_mid = onde o CENTRO do texto deveria ficar; o texto ocupa
+        [s0, s0+span] dentro de [6, L-6].
+        """
+        s0 = min(max(s_mid - span / 2, 6.0), max(L - span - 6.0, 6.0))
+        melhor = s0
+        for passo in (0.0, 15.0, -15.0, 30.0, -30.0, 60.0, -60.0):
+            t0 = min(max(s0 + passo, 6.0), max(L - span - 6.0, 6.0))
+            ps = [_at_arc(pts, cum, t0 + span * k)[0] for k in (0.0, 0.5, 1.0)]
+            xs = [p[0] * sc for p in ps]
+            ys = [p[1] * sc for p in ps]
+            bx = (min(xs) - 30, min(ys) - 14, max(xs) + 30, max(ys) + 14)
+            if not any(not (bx[2] < o[0] or bx[0] > o[2] or bx[3] < o[1]
+                            or bx[1] > o[3]) for o in boxes):
+                boxes.append(bx)
+                return t0
+        return melhor
+
+    def _fonte_que_cabe(texto: str, L: float, big: bool):
+        """Fonte cujo texto cabe no trecho (mín 8 px), como no Google."""
+        base = 19 if big else 13
+        for tam in range(base, 7, -1):
+            fnt = font(tam)
+            span = float(_MEAS.textlength(texto, font=fnt)) / sc
+            if span <= 0.80 * L:
+                return fnt, span
+        return None, 0.0
+
+    def _plan(pts, texto, big):
+        cum = _arclen(pts)
+        L = float(cum[-1])
+        fnt, span = _fonte_que_cabe(texto, L, big)
+        if fnt is None:
+            return None
+        return {"name": texto, "pts": pts, "cum": cum, "s0": 0.0,
+                "s1": span, "big": big, "text": texto, "fnt": fnt,
+                "fill": (255, 236, 170) if big else (255, 255, 255)}
+
+    # nomes com âncora do Google: rótulo em cada âncora
+    for nm, alist in anchors.items():
+        rs = sorted(cand.get(nm, []), key=lambda r: -r.length)
+        if not rs:
+            continue
+        big0 = rs[0].kind in ("avenida", "rodovia")
+        texto = _texto_rotulo(nm).upper() if big0 else _texto_rotulo(nm)
+        correntes = sorted(_corrente(rs), key=lambda p: -float(_arclen(p)[-1]))
+        for a in alist:
+            dists = [(float(np.hypot(p[:, 0] - a[0], p[:, 1] - a[1]).min()), i)
+                     for i, p in enumerate(correntes)]
+            _, i0 = min(dists)
+            for k in [i0] + [j for j in range(len(correntes)) if j != i0]:
+                p = _plan(correntes[k], texto, big0)
+                if p is None:
+                    continue
+                s = _proj_arc(p["pts"], p["cum"], a)
+                L = float(p["cum"][-1])
+                span = p["s1"]
+                s0 = _fit(p["pts"], p["cum"], s, span, L)
+                # mesmo nome não se repete sobreposto na mesma corrente
+                if any(q["name"] == texto and q["pts"] is p["pts"] and
+                       not (q["s1"] < s0 or q["s0"] > s0 + span)
+                       for q in plans):
+                    continue
+                p["s0"], p["s1"] = s0, s0 + span
+                plans.append(p)
+                break
+    # nomes sem âncora: a corrente mais longa, no meio
+    for nm, rs in cand.items():
+        if nm in anchors:
+            continue
+        big0 = max(rs, key=lambda r: r.length).kind in ("avenida", "rodovia")
+        texto = _texto_rotulo(nm).upper() if big0 else _texto_rotulo(nm)
+        correntes = sorted(_corrente(rs), key=lambda p: -float(_arclen(p)[-1]))
+        p = _plan(correntes[0], texto, big0)
+        if p is None:
+            continue
+        L = float(p["cum"][-1])
+        span = p["s1"]
+        s0 = _fit(p["pts"], p["cum"], L / 2, span, L)
+        p["s0"], p["s1"] = s0, s0 + span
+        plans.append(p)
+    return plans
+
+
+def _curved_label(img: Image.Image, plan: dict, to_px) -> None:
+    """Desenha o nome letra a letra, cada glifo girado pela tangente da via."""
+    pts, cum = plan["pts"], plan["cum"]
+    text, fnt = plan["text"], plan["fnt"]
+    n = len(text)
+    if n == 0 or plan["s1"] <= plan["s0"]:
+        return
+    widths = [_MEAS.textlength(ch, font=fnt) for ch in text]
+    total = sum(widths)
+    if total <= 0:
+        return
+    offs = (np.cumsum(widths) - np.asarray(widths) / 2.0) / total
+    glyph_sz = int(fnt.size * 2 + 12)
+    pad = glyph_sz // 2
+
+    def _glyph(ch: str, halo: bool) -> Image.Image:
+        g = Image.new("RGBA", (glyph_sz, glyph_sz), (0, 0, 0, 0))
+        gd = ImageDraw.Draw(g)
+        if halo:
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    gd.text((pad + dx, pad + dy), ch, font=fnt,
+                            fill=(24, 30, 38), anchor="mm")
+        else:
+            gd.text((pad, pad), ch, font=fnt, fill=plan["fill"], anchor="mm")
+        return g
+
+    # primeiro todos os halos, depois os glifos (halo não apaga vizinho)
+    for halo in (True, False):
+        for ch, f in zip(text, offs):
+            s = plan["s0"] + (plan["s1"] - plan["s0"]) * float(f)
+            p, ang = _at_arc(pts, cum, s)
+            a = math.degrees(ang)
+            if a > 90.0:
+                a -= 180.0
+            if a < -90.0:
+                a += 180.0
+            g = _glyph(ch, halo).rotate(a, resample=Image.BICUBIC)
+            x, y = to_px(p[0], p[1])
+            img.paste(g, (int(x - pad), int(y - pad)), g)
+
+
 def compose(img: Image.Image, roads: list[Road],
             casa: tuple[float, float, float],
             spawn: tuple[float, float], header: bool = True,
-            labels: bool = True) -> Image.Image:
+            labels: bool = True, label_roads: list[Road] | None = None) -> Image.Image:
     size = img.size[0]
     s = size / C.WORLD
     d = ImageDraw.Draw(img)
@@ -99,35 +332,13 @@ def compose(img: Image.Image, roads: list[Road],
     def to_px(x: float, y: float) -> tuple[float, float]:
         return (x + C.WORLD / 2) * s, (C.WORLD / 2 - y) * s
 
-    # nomes das ruas (só as vias que têm nome real no mapa)
-    label_pos: list[tuple[float, float]] = []
-    used: set[str] = set()
-    cand = [r for r in roads if not r.name.startswith("Rua s/n")]
-    cand.sort(key=lambda r: (r.kind not in ("avenida", "rodovia"), -r.length))
-    for road in cand:
-        if not labels:
-            break
-        if road.name in used:
-            continue
-        pts = road.pts
-        placed = False
-        step = max(1, len(pts) // 5)
-        for k in range(step, len(pts) - step + 1, step):
-            px, py = to_px(*pts[k])
-            if not (40 < px < size - 40 and 130 < py < size - 46):
-                continue
-            if any((px - lx) ** 2 + (py - ly) ** 2 < 92 ** 2 for lx, ly in label_pos):
-                continue
-            label_pos.append((px, py))
-            big = road.kind in ("avenida", "rodovia")
-            _label(d, (px, py), road.name.upper() if big else road.name,
-                   font(19 if big else 13),
-                   fill=(255, 236, 170) if big else (255, 255, 255))
-            used.add(road.name)
-            placed = True
-            break
-        if placed:
-            continue
+    # nomes das ruas: letra a letra, acompanhando o traçado de CADA rua
+    # (v15: âncoras do próprio Google Maps + trechos de exibição, um nome
+    # nunca mais cai sobre a rua vizinha)
+    if labels:
+        segs = label_roads if label_roads is not None else roads
+        for plan in plan_labels(segs, size):
+            _curved_label(img, plan, to_px)
 
     px, py = to_px(casa[0], casa[1])
     d.ellipse([px - 7, py - 7, px + 7, py + 7], outline=(255, 90, 60), width=3)
@@ -217,17 +428,21 @@ def write_svg(path: Path, roads: list[Road], houses: list[dict],
         col = "#c8a24a" if r.kind == "avenida" else ("#5f7a52" if r.kind == "praca" else "#cfd6dc")
         parts.append(f'<polyline points="{pts}" fill="none" stroke="{col}" '
                      f'stroke-width="{w}" stroke-linecap="round" opacity="0.95"/>')
-    for r in roads:
-        if r.kind == "praca":
-            continue
-        k = len(r.pts) // 2
-        x, y = tr(*r.pts[k])
-        size = 26 if r.kind == "avenida" else 17
-        fill = "#ffe08a" if r.kind == "avenida" else "#e8eef2"
+    for plan in plan_labels(roads, width):
+        p_mid, ang = _at_arc(plan["pts"], plan["cum"], (plan["s0"] + plan["s1"]) / 2)
+        x, y = tr(p_mid[0], p_mid[1])
+        a = -math.degrees(ang)
+        if a > 90.0:
+            a -= 180.0
+        if a < -90.0:
+            a += 180.0
+        size = plan["fnt"].size
+        fill = "#ffe08a" if plan["big"] else "#e8eef2"
         parts.append(f'<text x="{x:.0f}" y="{y:.0f}" font-size="{size}" '
                      f'fill="{fill}" text-anchor="middle" '
-                     f'paint-order="stroke" stroke="#12161c" stroke-width="4">'
-                     f'{r.name}</text>')
+                     f'paint-order="stroke" stroke="#12161c" stroke-width="4" '
+                     f'transform="rotate({a:.1f} {x:.0f} {y:.0f})">'
+                     f'{plan["name"]}</text>')
     cx, cy = tr(casa[0], casa[1])
     sx, sy = tr(*spawn)
     parts.append(f'<circle cx="{cx:.0f}" cy="{cy:.0f}" r="11" fill="none" '

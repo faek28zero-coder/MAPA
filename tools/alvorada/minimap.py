@@ -12,12 +12,34 @@ from __future__ import annotations
 
 import numpy as np
 from PIL import Image, ImageDraw
+from scipy.ndimage import binary_fill_holes, binary_dilation, distance_transform_edt
 
 from . import config as C
 from . import preview
 
 # captura do Google Maps usada como base do mapa (mesmo enquadramento do mundo)
 CAPTURE = None            # caminho opcional; build.py aponta para data/base_maps.jpg
+
+
+def _limpa_poi(src: Image.Image) -> Image.Image:
+    """Apaga os símbolos/textos de POI do Google (azuis) da captura.
+
+    O ícone de "casa" de um PONTO COMERCIAL (Romanelli Peças) vinha embutido
+    no fundo do minimapa e era lido como a casa nº 608 -- que não é ali.
+    Os nomes de rua (cinza) são preservados; o azul forte só existe em POI.
+    """
+    a = np.asarray(src.convert("RGB")).copy()
+    r, g, b = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 2].astype(int)
+    # POI do Google = cor saturada (azul 66,133,244; roxo 183,102,255; etc.)
+    # o mapa-base é todo acinzentado/creme (saturação < 60)
+    sat = np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b)
+    m = sat > 70
+    if not m.any():
+        return src
+    m = binary_fill_holes(binary_dilation(m, iterations=3))
+    ind = distance_transform_edt(m, return_distances=False, return_indices=True)
+    out = np.where(m[..., None], a[tuple(ind)], a)
+    return Image.fromarray(out)
 
 
 def _capture_layer(size: int) -> Image.Image | None:
@@ -36,7 +58,7 @@ def _capture_layer(size: int) -> Image.Image | None:
         Path(__file__).with_name("data") / "base_maps.jpg"
     if not path.exists():
         return None
-    src = Image.open(path).convert("RGB")
+    src = _limpa_poi(Image.open(path).convert("RGB"))
     # limpa os widgets do Google antes de reprojetar (miniatura e logotipo)
     from PIL import ImageDraw
     sw, sh = src.size
@@ -61,7 +83,8 @@ def _capture_layer(size: int) -> Image.Image | None:
 
 
 def render(heights: np.ndarray, materials: np.ndarray, roads, houses,
-           trees, size: int = 2048, base: bool = True) -> Image.Image:
+           trees, size: int = 2048, base: bool = True,
+           casa=None, spawn=None) -> Image.Image:
     """Mapa norte-para-cima, 1 px ~ 1 m, pronto para o GPS."""
     img = preview.render(heights, materials, [], [], size=size).convert("RGB")
     s = size / C.WORLD
@@ -97,7 +120,18 @@ def render(heights: np.ndarray, materials: np.ndarray, roads, houses,
             if len(pts) < 2:
                 continue
             d.line(pts, fill=(214, 96, 40, 120), width=2, joint="curve")
-        return img
+
+    # v15: a casa nº 608 e o spawn marcados NO LUGAR CERTO (igual ao
+    # preview) -- o símbolo de POI do Google não é a casa 608.
+    if casa is not None:
+        cx, cy = px(casa[0], casa[1])
+        d.ellipse([cx - 14, cy - 14, cx + 14, cy + 14],
+                  outline=(255, 90, 60, 255), width=5)
+    if spawn is not None:
+        cx, cy = px(spawn[0], spawn[1])
+        d.polygon([(cx, cy - 20), (cx - 15, cy + 11), (cx + 15, cy + 11)],
+                  fill=(80, 220, 140, 255), outline=(20, 60, 40, 255))
+    return img
 
     # ruas: contorno escuro + faixa de asfalto (avenidas mais largas e claras)
     order = sorted(roads, key=lambda r: (r.kind in ("avenida", "rodovia"), r.half_width))
@@ -122,7 +156,9 @@ def render(heights: np.ndarray, materials: np.ndarray, roads, houses,
     return img
 
 
-def write(path, heights, materials, roads, houses, trees, size: int = 2048) -> None:
+def write(path, heights, materials, roads, houses, trees, size: int = 2048,
+          casa=None, spawn=None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    render(heights, materials, roads, houses, trees, size=size).save(
+    render(heights, materials, roads, houses, trees, size=size,
+           casa=casa, spawn=spawn).save(
         path, format="PNG", optimize=True)

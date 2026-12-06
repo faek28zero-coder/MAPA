@@ -20,7 +20,7 @@ from .roads import carve, compute_profiles
 REPO = Path(__file__).resolve().parents[2]
 
 
-def build(out_root: Path, size: int = 1024, zip_it: bool = True) -> dict:
+def build(out_root: Path, size: int = 2048, zip_it: bool = True) -> dict:
     rng = np.random.default_rng(C.SEED)
 
     print("1/7 malha vi\u00e1ria real (tra\u00e7ado do Maps)...")
@@ -37,6 +37,9 @@ def build(out_root: Path, size: int = 1024, zip_it: bool = True) -> dict:
     road_dist = terrain.road_distance(road_list)
     base = terrain.base_height(X, Y, rng, ax, pino, road_dist=road_dist)
     compute_profiles(road_list, base)
+    # v15: trechos de exibição (divididos nos pontos de troca de nome) também
+    # guiam os RÓTULOS das imagens -- cada nome fica só no trecho da sua rua.
+    display = decals.display_roads(road_list)
 
     print("3/7 corte do terreno (ruas, cal\u00e7adas, encostas)...")
     heights, materials = carve(base, road_list)
@@ -63,7 +66,6 @@ def build(out_root: Path, size: int = 1024, zip_it: bool = True) -> dict:
     # v11: decals/zonas usam as vias de EXIBICAO (copias divididas nos pontos
     # de troca de nome, nomes oficiais do Maps); terreno/carve/casas ficam com
     # as vias originais (grafo da v9 intocado).
-    display = decals.display_roads(road_list)
     decal_items = decals.decals(display)
     n_zonas = level.write_sites(lvl, display)
     print(f"    {len(decal_items)} decal roads, {n_zonas} zonas de nome de rua")
@@ -90,16 +92,21 @@ def build(out_root: Path, size: int = 1024, zip_it: bool = True) -> dict:
 
     # imagem do level (16:9): recorte da planta centrado no bairro
     plain = preview.compose(raw.copy(), road_list, builder.casa,
-                            (float(sx), float(sy)), header=False)
+                            (float(sx), float(sy)), header=False,
+                            label_roads=display)
     hero = preview.level_preview(plain, (float(sx), float(sy)))
     hero.save(lvl / "preview.png", optimize=True)
     hero.save(docs / "mapa_preview.png", optimize=True)
 
     # fundo do GPS/minimapa: norte para cima, 1 px ~ 1 m
+    # v15: sem os POIs do Google (o ícone "casa" de um comércio não é a casa
+    # 608) e com a casa/spawn marcados no lugar certo, igual ao preview.
     minimap.write(lvl / level.MINIMAP_FILE, heights, materials, road_list,
-                  builder.houses, builder.trees, size=2048)
+                  builder.houses, builder.trees, size=2048,
+                  casa=builder.casa, spawn=(float(sx), float(sy)))
     minimap.write(docs / "mapa_gps.png", heights, materials, road_list,
-                  builder.houses, builder.trees, size=2048)
+                  builder.houses, builder.trees, size=2048,
+                  casa=builder.casa, spawn=(float(sx), float(sy)))
 
     # v11: documentação com os nomes oficiais (mesmos decals/zonas do level)
     preview.write_svg(docs / "ruas_alvorada.svg", display, builder.houses,
@@ -205,7 +212,7 @@ def _geojson(roads, builder) -> dict:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(REPO / "build"))
-    ap.add_argument("--size", type=int, default=1024)
+    ap.add_argument("--size", type=int, default=2048)
     ap.add_argument("--no-zip", action="store_true")
     a = ap.parse_args()
     build(Path(a.out), size=a.size, zip_it=not a.no_zip)
