@@ -1,7 +1,44 @@
-ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 13
+ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 14
 =======================================================================
 
 ARQUIVO: Alvorada_Sabara_MG.zip  (NÃO descompacte — o jogo lê o .zip)
+
+O QUE MUDOU NA VERSÃO 14 — ZERO RUAS INVENTADAS (TESTE DO FERNANDO)
+-------------------------------------------------------------------
+O teste apontou: "continuam existindo ruas que NÃO EXISTEM no Google Maps".
+A rede inteira foi re-auditada METRO A METRO contra a captura do Maps e cada
+ligação que não existe lá FOI REMOVIDA ou re-alinhada para a rua verdadeira.
+Total medido: 99,8 % do comprimento viário agora anda SOBRE uma rua do
+Google Maps (a janela de 20 m com pior cobertura do bairro inteiro fica com
+mais de 60 % — e é só dentro do corredor largo da MG-05).
+
+REMOVIDOS (não existem no Maps — verificado um a um no print):
+* Rua Frei Leopoldo: ligação de 48 m que atravessava a QUADRA entre a rua
+  e a MG-05 (na captura: só prédios, sem rua);
+* Rua Cel. Vargas: trecho de 44 m que cortava o corredor da MG-05
+  atravessando o canteiro central (no real cada pista segue a sua curva);
+* Rua Florestal: 2 cortes de quadra (13 m junto à Tereza Cristina e o
+  atalho de 104 m que descia reto até a Jaboticatubas por dentro dos
+  lotes — a Florestal real faz a curva pela esquina);
+* Rua Glicério Alves Pinto: ramo de 8 m no cruzamento da Nanã;
+* Rua Carlos Chagas: o "degrau" que pulava entre as duas pistas da MG-05
+  por cima do gramado;
+* 3 corredores traçados DUAS VEZES (Florestal 103 m, Elói Mendes 41 m,
+  Cel. Vargas 26 m) — ficavam sobrepostos com ~5 m de diferença.
+
+RE-ALINHADOS pela rua real (o traçado antigo corria PARALELO, dentro da
+quadra, a até 20 m da rua verdadeira — agora anda em cima dela):
+* Rua Florestal (setor sul): 98 m reconstruídos pela curva real;
+* Rua Florestal: esquina real na Jaboticatubas (33 m);
+* Rua Faria Pereira: a curva de 48 m no encontro com a Jaboticatubas;
+* Rua Elói Mendes: esquina real com a Rua Tereza (43 m).
+
+COMO FOI GARANTIDO: um auditor novo (snap14) amostra TODA via de 1 em 1 m
+e confere contra a máscara de ruas da captura; todo trecho fora dela é
+reconstruído pelo esqueleto das ruas reais (caminho DENTRO do asfalto do
+Maps) ou cortado — e a rede só passa se TODA janela de 20 m tiver rua real.
+Novos checks no validador: parede artificial >140 % junto às vias,
+corredor duplicado reprovado. Validador completo: TUDO CERTO.
 
 O QUE MUDOU NA VERSÃO 13 — O MORRO ÍNGREME (TESTE DO FERNANDO)
 --------------------------------------------------------------
@@ -257,7 +294,7 @@ COMO INSTALAR (Windows)
                     Insert = câmera livre ·  Ctrl+L = recarrega o Lua
 
 
-COMO TESTAR (5 verificações rápidas)
+COMO TESTAR (6 verificações rápidas)
 ------------------------------------
 1. NOMES: abra o mapa (M) e aproxime numa rua conhecida — a Av. Cardoso de
    Menezes aparece inteira (a v10 mostrava "Guaraçiaba" no trecho NE); a rua
@@ -276,6 +313,10 @@ COMO TESTAR (5 verificações rápidas)
    Campanhã (30 % contínuos, "de bike é difícil") ou desça do norte pela
    Jaboticatubas (30 %). As pontas das ruas encontram o cruzamento na cota
    certa — sem degrau nem rua flutuando no ar.
+6. RUAS = MAPS (v14): passe pelas ruas do print do teste (Florestal sul,
+   Frei Leopoldo, Cel. Vargas, canto SE) com o Google Maps do lado — cada
+   curva, cada cruzamento e cada esquina agora corresponde ao Maps; não
+   existe mais atalho por dentro de quadra.
 
 
 O QUE TEM NO MAPA

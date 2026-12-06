@@ -96,6 +96,31 @@ def road_mask(img: np.ndarray) -> np.ndarray:
     return ndi.binary_fill_holes(m) if False else m
 
 
+def road_mask_strict(img: np.ndarray) -> np.ndarray:
+    """v14: máscara para AUDITORIA — sem as bordas de prédio.
+
+    A road_mask() admite o traço escuro do contorno dos prédios (~(170,180,200):
+    b-r>=20 passa), que forma uma REDE FALSA ao longo dos lotes — o esqueleto
+    dessa rede fazia o corretor "encontrar rua" onde só existe quadra. Asfalto
+    de verdade é CLARO (r ~189); borda de prédio é escura (r ~170-180).
+    """
+    from scipy import ndimage as ndi
+
+    a = img.astype(int)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    road = (b - r >= 20) & (g - r >= 10) & (b >= 185) & (b <= 238) & (r >= 183)
+    txt = (a.max(2) < 150) & ((a.max(2) - a.min(2)) < 40)
+    near = ndi.binary_dilation(road, ndi.generate_binary_structure(2, 1), 20)
+    m = road | (txt & near)
+    m = ndi.binary_closing(m, ndi.generate_binary_structure(2, 1), 9)
+    m = ndi.binary_opening(m, ndi.generate_binary_structure(2, 1), 1)
+    h, w = m.shape
+    m[int(h * 0.93):, :int(w * 0.06)] = False
+    m[int(h * 0.93):, int(w * 0.68):] = False
+    m[:int(h * 0.06), :int(w * 0.24)] = False
+    return m
+
+
 def _to_world_pt(p) -> list[float]:
     c, s = math.cos(THETA), math.sin(THETA)
     dx, dy = (float(p[0]) - ORIGIN[0]) * PX_M, -(float(p[1]) - ORIGIN[1]) * PX_M

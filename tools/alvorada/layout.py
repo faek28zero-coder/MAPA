@@ -149,11 +149,12 @@ def network() -> list[Road]:
     "nao se ligam".
     """
     from . import netfix
+    from . import snap14
 
     roads: list[Road] = []
     unnamed = 0
     half = C.WORLD / 2.0 - 14.0
-    for item in netfix.rede():
+    for item in snap14.aplicar(netfix.rede()):
         name = item.get("name")
         if not name:
             unnamed += 1

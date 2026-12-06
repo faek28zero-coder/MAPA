@@ -28,6 +28,10 @@ MIN_COMP = 60.0    # componentes menores que isso saem do mapa (m)
 CELL = 24.0        # celula da grade de pares candidatos (m)
 KEY = 50           # chave de no: 1/50 m = 2 cm
 
+# v14: auditoria -- registra TODA geometria que o costurador INVENTA
+# (ligacoes novas, snaps, trims), para conferencia contra a captura do Maps.
+AUDIT: list[dict] = []
+
 
 # --------------------------------------------------------------------------
 # utilidades geometricas
@@ -368,6 +372,9 @@ def _close_gaps(g: Graph, max_gap: float = GAP_MAX, strict: bool = True) -> None
                 # esqueleto): corta o excesso e fecha em cima do cruzamento
                 trims.append((k, end, q))
                 splits.append((k2, q))
+                AUDIT.append({"op": "trim", "tip": [float(tip[0]), float(tip[1])],
+                              "q": [float(q[0]), float(q[1])], "d": float(d),
+                              "strict": strict})
                 continue
             # vao longo: liga se a ponta aponta para a outra via, ou se o vao
             # e curto o bastante para ser a travessa que faltou na vetorizacao
@@ -375,9 +382,15 @@ def _close_gaps(g: Graph, max_gap: float = GAP_MAX, strict: bool = True) -> None
                 continue
         if d <= SNAP_T:
             moves.append((k, end, q))
+            AUDIT.append({"op": "move", "tip": [float(tip[0]), float(tip[1])],
+                          "q": [float(q[0]), float(q[1])], "d": float(d),
+                          "strict": strict})
         else:
             links.append((tip, q, Frag(-1, -1, np.array([tip, q]), f.name, f.kind,
                                        max(2.5, f.hw * 0.9))))
+            AUDIT.append({"op": "link", "tip": [float(tip[0]), float(tip[1])],
+                          "q": [float(q[0]), float(q[1])], "d": float(d),
+                          "strict": strict})
         splits.append((k2, q))
 
     for k2, p in splits:
