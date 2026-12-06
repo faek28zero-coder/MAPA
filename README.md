@@ -48,6 +48,43 @@ minimapa. O minimapa/GPS tem **imagem própria do bairro**
 > Se o mapa não aparecer, ative o mod no **Mod Manager**.
 > Para editar: `F11` (World Editor) → *File → Open Level*.
 
+## O que mudou nesta versão (v12 — teste do Fernando: 10 correções)
+
+**1) Nomes no cruzamento do spawn**: Rua Florestal na rua da casa 608 e sua
+continuação; Rua Jaboticatubas na diagonal SE e na banda larga — o nome que
+vazava para a rua da casa foi substituído por chaves dentro de cada rua.
+**Faria Pereira** agora nasce na rua certa, no canto NE, longe do cruzamento
+(zonas de nome aparadas 14 m de qualquer junção).
+
+**2) Zero triângulos**: comparada cada conexão com o Maps e removidas as 4
+entradas que não existem lá — o ramal curvo falso do canto SE (o triângulo do
+print), a alça da Penha (52 m), a alça da Carlos Chagas (22 m) e a alça da
+Jaboticatubas sul (47 m, 2 triângulos). O costurador recusa fechar alça curta.
+Validador novo: reprova se aparecer 1 ciclo de 3 ruas (medido: 0).
+
+**3) Campanhã curva**: o trecho final era reta (5 vértices); reconstruída pelo
+centro da via no Maps (31 vértices, 300 m, desvio de até 4,5 m).
+
+**4) Terreno amostrado 1 m em 1 m** nas ruas de morro (antes 6 m) — proibido
+rampa única pé→topo. Florestal 488 m: 808,2 → 802,4 (s=285) → 816,2 (fim);
+trecho mais leve −3,0 %, mais pesado +11,8 %, variação máx. 0,18 m/m.
+
+**5) Alturas exatas**: 770,7 / 808,2 / 857,9 reproduzidas sem arredondar
+(medido = original; validador reprova desvio > 0,1 m).
+
+**6) Pontas de rua arredondadas**: ponta livre recebe "saia" de 14 m que afina
+e desliza da cota da pista até a do terreno — sem degrau seco na transição.
+
+**7) Escola Municipal identificada**: E.M. Adão de Fátima Pereira, Rua
+Guaraciaba 73 (georreferência por 5 CEPs IBGE; nossa Guaraçiaba casa com a
+real com desvio de 14 m). Rua em frente a ~771,5 m, terreno segue a rua sem
+degrau (perfil 1 em 1 m, 0 degraus).
+
+**8) Mão direita** (`roadRules.rightHandDrive: true`) já declarada no level e
+conferida dentro do zip. Demais itens da v10/v11 mantidos (física só no chão,
+morros fiéis, casas nos lotes, paredes fora da pista). Validador: 67 checks,
+TUDO CERTO.
+
 ## O que mudou nesta versão (v11 — fidelidade total: nomes, plantas e telhados)
 
 **1) Nomes = Google Maps**: conferência rótulo a rótulo do print (zoom 16)

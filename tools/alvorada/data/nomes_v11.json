@@ -85,8 +85,36 @@
  },
  {
   "pt": [
-   322.0,
-   71.0
+   355.0,
+   150.0
+  ],
+  "nome": "Rua Florestal"
+ },
+ {
+  "pt": [
+   296.0,
+   57.0
+  ],
+  "nome": "Rua Florestal"
+ },
+ {
+  "pt": [
+   340.0,
+   55.0
+  ],
+  "nome": "Rua Jaboticatubas"
+ },
+ {
+  "pt": [
+   345.0,
+   -15.0
+  ],
+  "nome": "Rua Jaboticatubas"
+ },
+ {
+  "pt": [
+   330.0,
+   -45.0
   ],
   "nome": "Rua Jaboticatubas"
  },

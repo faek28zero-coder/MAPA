@@ -163,7 +163,7 @@ def network() -> list[Road]:
         pts = np.asarray(item["pts"], dtype=np.float64)
         for piece in _clip(pts, half):
             r = Road(name, hw, kind, [], world=piece)
-            r.sample()
+            r.sample(step=1.0)
             if r.length < 6.0:
                 continue
             roads.append(r)

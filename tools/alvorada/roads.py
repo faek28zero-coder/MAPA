@@ -124,11 +124,75 @@ def carve(base: np.ndarray, roads: list[Road], hw_pad: float = 2.2,
     kind_grid = np.zeros((C.RES, C.RES), dtype=np.uint8)
 
     half = C.WORLD / 2.0
-    for r in roads:
+
+    # pontas arredondadas (v12): onde a rua TERMINA sem continuação e o
+    # terreno ao lado está em outra cota, o corte simples da via cria um
+    # degrau seco na ponta. Aqui cada ponta solta recebe uma "saia" fantasma
+    # que continua 14 m além do fim, com largura e cota afinando até o
+    # terreno -- a transição de altura fica arredondada, como no real.
+    ghost_roads: list[Road] = []
+    if roads:
+        cell: dict[tuple[int, int], list[int]] = {}
+        for k, r in enumerate(roads):
+            for x, y in r.pts:
+                cell.setdefault((int(x // 6), int(y // 6)), []).append(k)
+        for r in roads:
+            for end in (0, -1):
+                p = r.pts[end]
+                cx, cy = int(p[0] // 6), int(p[1] // 6)
+                near = False
+                for i in (cx - 1, cx, cx + 1):
+                    for j in (cy - 1, cy, cy + 1):
+                        for k in cell.get((i, j), ()):
+                            if k >= len(roads):
+                                continue
+                            o = roads[k]
+                            if o is r:
+                                continue
+                            if np.hypot(o.pts[:, 0] - p[0], o.pts[:, 1] - p[1]).min() < 5.0:
+                                near = True
+                                break
+                        if near:
+                            break
+                    if near:
+                        break
+                if near:
+                    continue          # ponta soldada em outra via: não é degrau
+                # tangente na ponta (apontando para FORA da via) e cota do
+                # terreno adiante, para a saia deslizar até o terreno natural
+                a = r.pts[end]
+                ii = min(6, len(r.pts) - 1) if end == 0 else max(0, len(r.pts) - 1 - 6)
+                b = r.pts[ii]
+                tan = np.asarray([a[0] - b[0], a[1] - b[1]], float)
+                n = float(np.hypot(*tan)) or 1.0
+                tan /= n
+                z_tip = float(r.z[end])
+                g = []
+                zz = [z_tip]
+                for s in (3.0, 6.0, 9.0, 12.0, 14.0):
+                    q = (a[0] + tan[0] * s, a[1] + tan[1] * s)
+                    g.append(q)
+                    giy = int(np.clip(round((q[1] + half) / C.SQ), 0, C.RES - 1))
+                    gix = int(np.clip(round((q[0] + half) / C.SQ), 0, C.RES - 1))
+                    zz.append(float(base[giy, gix]))
+                pts_raw = np.vstack([[a], np.asarray(g)])
+                zz_raw = np.asarray(zz, dtype=np.float64)
+                seg = np.hypot(*np.diff(pts_raw, axis=0).T)
+                cum = np.concatenate([[0.0], np.cumsum(seg)])
+                s = np.linspace(0.0, cum[-1], 7)
+                gr = Road(f"ghost_{r.name}", r.half_width, "ghost", [])
+                gr.pts = np.column_stack([np.interp(s, cum, pts_raw[:, 0]),
+                                          np.interp(s, cum, pts_raw[:, 1])])
+                gr.z = np.interp(s, cum, zz_raw)
+                ghost_roads.append(gr)
+
+    for r in list(roads) + ghost_roads:
         ix = np.clip(np.round((r.pts[:, 0] + half) / C.SQ).astype(int), 0, C.RES - 1)
         iy = np.clip(np.round((r.pts[:, 1] + half) / C.SQ).astype(int), 0, C.RES - 1)
         mask[iy, ix] = True
         hw_grid[iy, ix] = r.half_width
+        if r.kind == "ghost":          # saia afinando: largura -> 0 no fim
+            hw_grid[iy, ix] = r.half_width * np.linspace(0.85, 0.15, len(r.pts))
         z_grid[iy, ix] = r.z
         kind_grid[iy, ix] = 1 if r.kind == "praca" else 0
 

@@ -9,6 +9,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 REPO = Path(__file__).resolve().parents[1]
 LEVEL = REPO / "build" / "levels" / "alvorada_sabara"
@@ -248,6 +249,80 @@ check(set(nn) <= oficiais_slug,
       f"nomes no set oficial do Google Maps ({len(set(nn))} nomes usados)")
 faltando = sorted(oficiais_slug - set(nn))
 print(f"         (ruas oficiais não presentes no level: {len(faltando)})")
+
+print("== v12: nenhum triângulo de ruas (nenhuma entrada que não existe no Maps)")
+# grafo dos decals: nós = pontas soldadas; um ciclo de 3 = quarteirão
+# triangular / entrada inventada. A v10 tinha 5 (4 alças/ cordas + o ramal
+# curvo do canto SE que formava o triângulo do print do teste).
+ends = np.vstack([np.vstack([d["nodes"][0], d["nodes"][-1]]) for d in decs])[:, :2]
+etree = cKDTree(ends)
+parent = list(range(len(ends)))
+
+
+def _find(a):
+    while parent[a] != a:
+        parent[a] = parent[parent[a]]
+        a = parent[a]
+    return a
+
+
+for a, b in etree.query_pairs(2.5):
+    ra, rb = _find(a), _find(b)
+    if ra != rb:
+        parent[rb] = ra
+adj: dict[int, set] = {}
+for k, d_ in enumerate(decs):
+    a, b = _find(2 * k), _find(2 * k + 1)
+    adj.setdefault(a, set()).add(b)
+    adj.setdefault(b, set()).add(a)
+tri = 0
+for a in adj:
+    for b in adj[a]:
+        if b <= a:
+            continue
+        for c in adj[b]:
+            if c > b and a in adj[c]:
+                tri += 1
+check(tri == 0, f"ciclos de 3 ruas (triângulos): {tri}")
+
+print("== v12: alturas idênticas às originais (sem arredondar/suavizar)")
+REF = [("Av. Cardoso de Menezes (vale)", 770.7), ("spawn/casa 608 (Florestal)", 808.2),
+       ("topo do morro arborizado", 857.9)]
+# mesma conversão dos checks da v10: cota absoluta = 770 + z do terreno/nó
+med = [("Av. Cardoso de Menezes (vale)", round(770.0 + float(hh.min()), 1)),
+       ("spawn/casa 608 (Florestal)", round(770.0 + float(spawn["position"][2]) - 1.7, 1)),
+       ("topo do morro arborizado", round(770.0 + float(hh.max()), 1))]
+for (nm, ref), (_, m) in zip(REF, med):
+    print(f"         {nm}: original {ref} | medido {m}")
+check(abs(med[0][1] - 770.7) <= 0.1 and abs(med[1][1] - 808.2) <= 0.1
+      and abs(med[2][1] - 857.9) <= 0.1,
+      "âncoras 770,7 / 808,2 / 857,9 reproduzidas exatamente")
+
+print("== v12: perfil da Florestal amostrado de 1 m em 1 m (não é rampa única)")
+flo = [d_ for d_ in decs if "florestal" in d_["name"]]
+grados = []
+for d_ in flo:
+    nd = np.array(d_["nodes"], dtype=np.float64)
+    s = np.hypot(*np.diff(nd[:, :2], axis=0).T)
+    for i in range(len(s)):
+        if s[i] >= 25.0:
+            pass
+    seg = np.concatenate([[0], np.cumsum(s)])
+    zz = nd[:, 2]
+    for s0 in np.arange(0, max(seg[-1] - 25, 0), 25):
+        i, j = np.searchsorted(seg, s0), np.searchsorted(seg, s0 + 25)
+        if j >= len(zz):
+            break
+        if seg[j] - seg[i] >= 20:
+            grados.append((zz[j] - zz[i]) / (seg[j] - seg[i]) * 100)
+if grados:
+    print(f"         inclinação por janelas de 25 m: mín {min(grados):+.1f} % · "
+          f"máx {max(grados):+.1f} % · desvio-padrão {np.std(grados):.1f} "
+          f"({len(grados)} janelas)")
+    check(np.std(grados) > 2.0 and max(grados) - min(grados) > 8.0,
+          "perfil variado (trecho pesado + trecho leve), não rampa constante")
+else:
+    check(False, "não achei a Florestal nos decals")
 
 print("== v11: nenhuma parede dentro da faixa de rolamento")
 # vértices de materiais de PAREDE (muro de lote + paredes de casa) contra a

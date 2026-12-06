@@ -1,7 +1,93 @@
-ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 11
+ALVORADA — SABARÁ / MG  ·  mod de mapa para BeamNG.drive  ·  versão 12
 =======================================================================
 
 ARQUIVO: Alvorada_Sabara_MG.zip  (NÃO descompacte — o jogo lê o .zip)
+
+O QUE MUDOU NA VERSÃO 12 — TESTE DO FERNANDO (10 CORREÇÕES)
+-----------------------------------------------------------
+1. NOME NO CRUZAMENTO DO SPAWN (casa 608): quem atravessa o X do spawn agora
+   vê os nomes certos nos dois lados — Rua Florestal na rua da casa 608
+   (a NNE do cruzamento, onde nasce o spawn) e a CONTINUAÇÃO a sudoeste;
+   Rua Jaboticatubas na diagonal SE (entre o spawn e a Faria Pereira) e na
+   banda larga que desce até o cruzamento de 4 vias. A chave antiga que
+   vazava "Jaboticatubas" para a rua da casa foi substituída por chaves
+   DENTRO de cada rua (6 pontos de divisão novos; grafo intocado).
+
+2. TRIÂNGULOS = ENTRADAS QUE NÃO EXISTEM NO MAPS: comparada cada conexão com
+   o Google Maps; removidas as 4 ligações inventadas e o ramal falso:
+   * canto SE (o triângulo do seu print): o "ramal curvo" que fechava o
+     triângulo com as duas pontas da Rua Faria Pereira não existe no Maps —
+     removido (o item de traço sem nome que o gerava);
+   * alça da Rua Penha (52 m, pontas soldadas no mesmo nó) — traço duplicado;
+   * alça da Rua Carlos Chagas (22 m, pontos repetidos) — traço duplicado;
+   * alça da Rua Jaboticatubas sul (47 m, fechava 2 triângulos) — traço
+     duplicado.
+   O costurador agora também recusa fechar alça curta (<70 m com as pontas no
+   mesmo nó). Resultado medido no level: 0 ciclos de 3 ruas (o validador
+   reprova se aparecer 1), cruzamentos exatamente como no Maps.
+
+3. RUA CAMPANHÃ CURVA: o trecho final da Campanhã era uma reta com 5 vértices;
+   reconstruída seguindo o centro da via no Maps (31 vértices, 300 m, desvio
+   de até 4,5 m em relação à reta antiga) — encaixa no meio do traçado real.
+
+4. FARIA PEREIRA NO LUGAR CERTO: o nome aparecia antes da curva, no fim da
+   Campanhã (seu print). Agora a chave do nome está na rua certa, no canto NE
+   — o trecho (433,−22)→(494,−74) — e o rótulo nasce longe do cruzamento
+   (as zonas de nome são aparadas 14 m de qualquer junção).
+
+5. PERFIL DAS RUAS DE MORRO AMOSTRADO 1 EM 1 M: o terreno das vias agora é
+   amostrado metro a metro (DECAL_STEP 1,0; antes 6,0) — proibido "rampa
+   única pé→topo". Rua Florestal (488 m, 488 amostras):
+   * nasce a 808,2 m (spawn), desce suave até 802,4 m no s=285;
+   * sobe a partir daí até 816,2 m no fim (s=487);
+   * trecho MAIS LEVE: s=225..250, −3,0 %; trecho MAIS PESADO: s=350..375,
+     +11,8 %; variação máxima em 1 m: 0,18 m (nenhum degrau seco).
+   A tabela completa (25 em 25 m) está no canal de entrega.
+
+6. ALTURAS EXATAS — MEDIDO × ORIGINAL:
+   * Av. Cardoso de Menezes (vale): original 770,7 | medido 770,7 ✓
+   * spawn / casa 608 (Florestal): original 808,2 | medido 808,2 ✓
+   * topo do morro arborizado: original 857,9 | medido 857,9 ✓
+   Nada foi arredondado, suavizado ou aproximado: a calibração reproduz as
+   três âncoras exatas (o validador reprova desvio > 0,1 m).
+
+7. RUA DA ESCOLA MUNICIPAL: a escola do bairro é a E.M. Adão de Fátima
+   Pereira — Rua Guaraciaba, 73 (INEP 31329436; coordenada IBGE da rua
+   −19,87629/−43,89316). Georreferenciamos o mapa com 5 ruas-âncora (CEPs
+   IBGE): a nossa Rua Guaraçiaba casa com a real com desvio de 14 m — é a
+   rua certa. Cota medida no level: a rua em frente à escola fica a
+   ~771,5 m e o terreno ao lado segue a rua sem degrau (perfil 1 em 1 m,
+   0 degraus; a escola situa-se a ~771,7 m). A cota REAL exata do terreno
+   lá exige Google Earth/API de elevação — bloqueado no ambiente; se você
+   mandar um print do Earth com a cota, aplico o valor exato na próxima.
+
+8. PONTAS DE RUA ARREDONDADAS: toda ponta de via que termina livre e encosta
+   em terreno mais alto/baixo recebe uma "saia" de 14 m que afina (largura →
+   15 %) e desliza da cota da pista até a do terreno — sem degrau seco nem
+   corte reto na transição.
+
+9. TRÁFEGO PELA DIREITA (Brasil): o level já declara
+   "roadRules": {"rightHandDrive": true, "turnOnRed": false} desde a v3 —
+   conferido DENTRO deste zip. Se o tráfego ainda vier pela esquerda no seu
+   jogo, verifique se não há um zip ANTIGO duplicado na pasta mods
+   (Alvorada_Sabara_MG.zip de outra versão) — o jogo carrega o primeiro.
+
+10. TUDO O QUE JÁ ESTAVA CERTO CONTINUA: 0 pontas soltas; física só no chão
+    (TSStatic "None"); morros fiéis (770,7 / 808,2 / 857,9); grafo
+    114 vias / 12,1 km / 47 cruzamentos medidos; 1789 casas dentro dos
+    lotes; nomes = Google Maps (117/117 decal roads com nome); paredes
+    fora da faixa de rolamento (+3,16 m da borda do asfalto).
+    Validador: 67 checks — TUDO CERTO.
+
+NA PRÓXIMA ATUALIZAÇÃO (a confirmar com você)
+---------------------------------------------
+- Setor norte: os rótulos do print sugerem duas trocas de nome entre as ruas
+  paralelas (Açucena × Baldim) e um "Cel. Vargas" no corredor oeste — mas a
+  coordenada IBGE dos CEPs contradiz os rótulos e uma rua do corredor leste
+  não tem rótulo em nenhuma das duas fontes. Preciso de captura zoom 17 ou
+  Street View desse quadrante para renomear SEM criar erro novo.
+- Casas idênticas à vida real + postes, calçadas, meios-fios, muros, placas
+  e detalhes pequenos (prints zoom 17-18 por setor + Street View).
 
 O QUE MUDOU NA VERSÃO 11 — FIDELIDADE TOTAL
 -------------------------------------------

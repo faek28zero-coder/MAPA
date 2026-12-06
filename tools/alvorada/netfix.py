@@ -583,6 +583,16 @@ def rede(verbose: bool = True) -> list[dict]:
         pts = _resample(_smooth(c["pts"]), step=2.0)
         if _length(pts) < 10.0:
             continue
+        # v12: nenhuma ALCA/TRIANGULO -- cadeia curta (< 70 m) cujo inicio e
+        # o fim se encontram (mesma ponta soldada) e uma corda falsa do
+        # costurador: fechava quarteirao triangular (Penha, Carlos Chagas,
+        # Jaboticatubas). No Alvorada real nenhuma rua faz laco curto.
+        if (_length(pts) < 70.0
+                and float(np.hypot(*(pts[0] - pts[-1]))) < 8.0):
+            if verbose:
+                print(f"    alca removida: {c.get('name') or '(sem nome)'} "
+                      f"{_length(pts):.0f} m em ({pts[0][0]:.0f},{pts[0][1]:.0f})")
+            continue
         out.append({"pts": pts, "name": c["name"], "kind": c["kind"], "hw": c["hw"]})
 
     if verbose:

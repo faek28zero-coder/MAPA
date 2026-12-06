@@ -186,7 +186,32 @@ def _outline(piece: np.ndarray, half: float) -> list[list[float]]:
 
 
 def zonas(roads) -> list[dict]:
-    """Uma zona por trecho de ~150 m de cada via nomeada."""
+    """Uma zona por trecho de ~150 m de cada via nomeada.
+
+    v12: o rótulo do nome não pode nascer EM CIMA de um cruzamento (queixa do
+    teste in-game: "Faria Pereira" aparecia antes da curva, no cruzamento em
+    que a Campanhã termina). Cada pedaço é aparado dos dois lados para não
+    alcançar nenhuma junção; pedaço menor que 25 m depois do aparo não recebe
+    zona (o nome continua no pedaço vizinho).
+    """
+    # junções: pontas de via com OUTRA ponta a <= 3 m (soldadas pelo weld)
+    from scipy.spatial import cKDTree as _KD
+
+    ends = np.vstack([np.vstack([r.pts[0], r.pts[-1]]) for r in roads]) \
+        if roads else np.zeros((0, 2))
+    jp: list = []
+    if len(ends):
+        etree = _KD(ends)
+        ded = set()
+        for q, ball in zip(ends, etree.query_ball_point(ends, 3.0)):
+            if len(ball) >= 2:                     # própria ponta + vizinha
+                key = (int(q[0] // 10), int(q[1] // 10))
+                if key not in ded:
+                    ded.add(key)
+                    jp.append(q)
+        jp = np.asarray(jp) if jp else np.zeros((0, 2))
+    jtree = _KD(jp) if len(jp) else None
+
     out: list[dict] = []
     for road in roads:
         if not road.name or road.name.startswith("Rua s/n") or road.z is None:
@@ -194,12 +219,21 @@ def zonas(roads) -> list[dict]:
         pts = np.asarray(road.pts, dtype=np.float64)
         z = np.asarray(road.z, dtype=np.float64)
         p3 = np.column_stack([pts, z])
-        piece = [p3[0]]
+        # aparar pontas que caiam em junção (v12)
+        i0, i1 = 0, len(p3) - 1
+        if jtree is not None:
+            while i0 < i1 and jtree.query(p3[i0][:2])[0] < 14.0:
+                i0 += 1
+            while i1 > i0 and jtree.query(p3[i1][:2])[0] < 14.0:
+                i1 -= 1
+        if i1 - i0 < 25.0 / max(1.0, road.length) * len(p3):
+            i0, i1 = 0, len(p3) - 1        # via curta: mantém a zona única
+        piece = [p3[i0]]
         acc = 0.0
-        for i in range(1, len(p3)):
+        for i in range(i0 + 1, i1 + 1):
             acc += float(np.hypot(*(p3[i][:2] - p3[i - 1][:2])))
             piece.append(p3[i])
-            if acc >= ZONE_CHUNK and i < len(p3) - 1:
+            if acc >= ZONE_CHUNK and i < i1:
                 out.append(_zone(road.name, np.asarray(piece), road.half_width))
                 piece = [p3[i]]
                 acc = 0.0

@@ -25,8 +25,18 @@ RENAMES = [
     # --- Rua Florestal: trecho da casa nº 608 e ramal NE
     ((394, 235), "Rua Florestal"),                # era Elói Mendes
     ((320, 71), "Rua Florestal"),                 # era Elói Mendes
-    # --- Rua Jaboticatubas: diagonal + ramal N
-    ((322, 71), "Rua Jaboticatubas"),             # era Elói Mendes
+    # v12: o CORREDOR inteiro da Florestal (rua da casa 608 dos dois lados do
+    # cruzamento do spawn). A chave antiga (322,71) vazava para os vizinhos
+    # (todas as cadeias se tocam na mesma junção) — substituída por chaves
+    # DENTRO de cada rua:
+    ((355, 150), "Rua Florestal"),                # rua da casa 608 (calibração, 19 m do pino)
+    ((296, 57), "Rua Florestal"),                 # continuação da Florestal pelo cruzamento
+    # v12: Rua Jaboticatubas = o ramal SE (diagonal entre Florestal e Faria
+    # Pereira no print), não a rua do spawn:
+    ((340, 55), "Rua Jaboticatubas"),
+    ((345, -15), "Rua Jaboticatubas"),
+    ((330, -45), "Rua Jaboticatubas"),
+    # --- Rua Jaboticatubas: ramal N
     ((504, 231), "Rua Jaboticatubas"),            # sem nome
     ((70, -188), "Rua Jaboticatubas"),            # era Florestal
     # --- Rua Faria Pereira: canto NE + ramal que fecha a quadra leste
